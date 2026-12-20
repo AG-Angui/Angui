@@ -17,7 +17,11 @@ import { FamilyHomePage } from "./pages/FamilyHomePage";
 import { FamilyIntakePage } from "./pages/FamilyIntakePage";
 import { FamilyCaseProgressPage } from "./pages/FamilyCaseProgressPage";
 import { PublicHomePage } from "./pages/PublicHomePage";
-import { loginIdentityForPath, workspaceLoginDestination, workspaceLoginPath } from "./workspaceLogin";
+import {
+  loginIdentityForPath,
+  workspaceLoginDestination,
+  workspaceLoginPath,
+} from "./workspaceLogin";
 
 function CaseRoleRoute({
   capability,
@@ -75,21 +79,33 @@ function App() {
   }
 
   if (!user) {
-    if (hash.startsWith("#password-setup="))
-      return <PasswordSetupPage />;
-    if (hash.startsWith("#access-verify="))
-      return <AccessRequestPage />;
+    if (hash.startsWith("#password-setup=")) return <PasswordSetupPage />;
+    if (hash.startsWith("#access-verify=")) return <AccessRequestPage />;
     return (
       <Routes>
         <Route index element={<PublicHomePage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="access-request" element={<AccessRequestPage />} />
-        <Route path="*" element={<Navigate to={workspaceLoginPath(pathname + search + hash, loginIdentityForPath(pathname))} replace />} />
+        <Route
+          path="*"
+          element={
+            <Navigate
+              to={workspaceLoginPath(
+                pathname + search + hash,
+                loginIdentityForPath(pathname),
+              )}
+              replace
+            />
+          }
+        />
       </Routes>
     );
   }
 
-  const homePath = workspaceLoginDestination(user, new URLSearchParams(search).get("next"));
+  const homePath = workspaceLoginDestination(
+    user,
+    new URLSearchParams(search).get("next"),
+  );
 
   return (
     <Routes>

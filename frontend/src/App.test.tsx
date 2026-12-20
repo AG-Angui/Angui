@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -16,15 +22,13 @@ const mocked = vi.hoisted(() => ({
   listLearningResources: vi.fn().mockResolvedValue([]),
   listLearningAnswers: vi.fn().mockResolvedValue([]),
   listWrongLearningAnswers: vi.fn().mockResolvedValue([]),
-  getLearningProgress: vi
-    .fn()
-    .mockResolvedValue({
-      answered_questions: 0,
-      total_answers: 0,
-      correct_answers: 0,
-      accuracy: 0,
-      latest_answered_at: null,
-    }),
+  getLearningProgress: vi.fn().mockResolvedValue({
+    answered_questions: 0,
+    total_answers: 0,
+    correct_answers: 0,
+    accuracy: 0,
+    latest_answered_at: null,
+  }),
   searchLearningKnowledge: vi.fn().mockResolvedValue({ results: [] }),
   getPublicPreventionCard: vi.fn().mockResolvedValue(null),
   listLearningQuestions: vi.fn().mockResolvedValue([]),
@@ -36,11 +40,16 @@ const mocked = vi.hoisted(() => ({
 }));
 
 vi.mock("./auth/useAuth", () => ({ useAuth: () => mocked.auth }));
-vi.mock("./api/intake", () => ({ listIntakeSessions: vi.fn().mockResolvedValue([]) }));
-vi.mock("./api/accessRequests", () => ({ listAccessRequests: vi.fn().mockResolvedValue([]) }));
+vi.mock("./api/intake", () => ({
+  listIntakeSessions: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("./api/accessRequests", () => ({
+  listAccessRequests: vi.fn().mockResolvedValue([]),
+}));
 vi.mock("./api/cases", () => ({
   listCommandIntake: (...args: unknown[]) => mocked.listCommandIntake(...args),
-  listAdminArchiveDrafts: (...args: unknown[]) => mocked.listAdminArchiveDrafts(...args),
+  listAdminArchiveDrafts: (...args: unknown[]) =>
+    mocked.listAdminArchiveDrafts(...args),
   listMyTasks: (...args: unknown[]) => mocked.listMyTasks(...args),
   listCases: (...args: unknown[]) => mocked.listCases(...args),
   getCase: (...args: unknown[]) => mocked.getCase(...args),
@@ -118,7 +127,13 @@ function setAuth(
 
 function LocationProbe() {
   const location = useLocation();
-  return <output aria-label="current route">{location.pathname}{location.search}{location.hash}</output>;
+  return (
+    <output aria-label="current route">
+      {location.pathname}
+      {location.search}
+      {location.hash}
+    </output>
+  );
 }
 
 function renderApp(path = "/", observeLocation = false) {
@@ -139,11 +154,20 @@ describe("application role routing", () => {
   it("shows the public homepage without a session and opens login from its service entry", () => {
     setAuth(null);
     renderApp("/", true);
-    expect(screen.getByRole("heading", { name: /平安回家/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "110 报警" })).toHaveAttribute("href", "tel:110");
+    expect(
+      screen.getByRole("heading", { name: /平安回家/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "110 报警" })).toHaveAttribute(
+      "href",
+      "tel:110",
+    );
     fireEvent.click(screen.getByRole("link", { name: "发起寻人求助" }));
-    expect(screen.getByLabelText("current route")).toHaveTextContent("/login?next=%2Ffamily%2Fintake&role=family");
-    expect(screen.getByRole("dialog", { name: "家属 / 知情人登录" })).toBeInTheDocument();
+    expect(screen.getByLabelText("current route")).toHaveTextContent(
+      "/login?next=%2Ffamily%2Fintake&role=family",
+    );
+    expect(
+      screen.getByRole("dialog", { name: "家属 / 知情人登录" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the identity selector at /login without a session", () => {
@@ -153,7 +177,9 @@ describe("application role routing", () => {
       screen.getByRole("heading", { name: "安归 · 统一身份入口" }),
     ).toBeInTheDocument();
     for (const roleName of [/家属 \/ 知情人/, /志愿者/, /指挥 \/ 管理人员/]) {
-      expect(screen.getByRole("button", { name: roleName })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: roleName }),
+      ).toBeInTheDocument();
     }
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(
@@ -165,14 +191,20 @@ describe("application role routing", () => {
   });
 
   it.each([
-    ["/family/intake?draft=example#check", "/family/intake?draft=example#check"],
+    [
+      "/family/intake?draft=example#check",
+      "/family/intake?draft=example#check",
+    ],
     ["/command/cases/example", "/family"],
     ["//outside.invalid", "/family"],
-  ])("returns a family account from login for destination %s", (next, expected) => {
-    setAuth("member");
-    renderApp(`/login?${new URLSearchParams({ next })}`, true);
-    expect(screen.getByLabelText("current route").textContent).toBe(expected);
-  });
+  ])(
+    "returns a family account from login for destination %s",
+    (next, expected) => {
+      setAuth("member");
+      renderApp(`/login?${new URLSearchParams({ next })}`, true);
+      expect(screen.getByLabelText("current route").textContent).toBe(expected);
+    },
+  );
 
   it.each([
     ["member", [], "/family"],

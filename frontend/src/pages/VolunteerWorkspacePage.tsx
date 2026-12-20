@@ -165,7 +165,12 @@ function poiSourceLabel(source: string) {
 
 export function VolunteerWorkspacePage() {
   const { token } = useAuth();
-  return <VolunteerWorkbench key={token ?? "anonymous"} tools={<VolunteerWorkspaceTools />} />;
+  return (
+    <VolunteerWorkbench
+      key={token ?? "anonymous"}
+      tools={<VolunteerWorkspaceTools />}
+    />
+  );
 }
 
 function VolunteerWorkspaceTools() {
@@ -875,16 +880,25 @@ function VolunteerWorkspaceTools() {
                               source_type: "field_report",
                               content: clueDraft.content.trim(),
                               occurred_at: localNow(),
-                              ...(clueDraft.locationId ? {
-                                location_id: clueDraft.locationId,
-                                location_text: null,
-                              } : {
-                                location_text: clueDraft.location.trim() || null,
-                                location_precision: clueDraft.location.trim()
-                                  ? (clueDraft.precision ?? "approximate")
-                                  : null,
-                                ...(clueDraft.coordinates ? { ...clueDraft.coordinates, location_kind: "point" as const } : {}),
-                              }),
+                              ...(clueDraft.locationId
+                                ? {
+                                    location_id: clueDraft.locationId,
+                                    location_text: null,
+                                  }
+                                : {
+                                    location_text:
+                                      clueDraft.location.trim() || null,
+                                    location_precision:
+                                      clueDraft.location.trim()
+                                        ? (clueDraft.precision ?? "approximate")
+                                        : null,
+                                    ...(clueDraft.coordinates
+                                      ? {
+                                          ...clueDraft.coordinates,
+                                          location_kind: "point" as const,
+                                        }
+                                      : {}),
+                                  }),
                             });
                             setClueDrafts((value) => ({
                               ...value,
@@ -925,20 +939,24 @@ function VolunteerWorkspaceTools() {
                         caseId={workspace.detail.id}
                         token={token}
                         locations={[
-                          ...workspace.detail.clues.map((clue) => clue.location),
+                          ...workspace.detail.clues.map(
+                            (clue) => clue.location,
+                          ),
                           ...workspace.tasks.map((task) => task.location),
                         ]}
                         value={clueDraft.locationId ?? ""}
-                        onChange={(selected) => setClueDrafts((value) => ({
-                          ...value,
-                          [workspace.detail.id]: {
-                            ...clueDraft,
-                            locationId: selected?.id ?? null,
-                            coordinates: null,
-                            location: selected?.location_text ?? "",
-                            precision: null,
-                          },
-                        }))}
+                        onChange={(selected) =>
+                          setClueDrafts((value) => ({
+                            ...value,
+                            [workspace.detail.id]: {
+                              ...clueDraft,
+                              locationId: selected?.id ?? null,
+                              coordinates: null,
+                              location: selected?.location_text ?? "",
+                              precision: null,
+                            },
+                          }))
+                        }
                       />
                       <Input
                         aria-label="观察地点"
@@ -960,32 +978,37 @@ function VolunteerWorkspaceTools() {
                         }
                         fullWidth
                       />
-                      {!clueDraft.locationId && <LocationConfirmationPicker
-                        onConfirm={(location) =>
-                          setClueDrafts((value) => ({
-                            ...value,
-                            [workspace.detail.id]: {
-                              ...clueDraft,
-                              location: location.address,
-                              locationId: null,
-                              coordinates: { longitude: location.longitude, latitude: location.latitude },
-                              precision: location.precision,
-                            },
-                          }))
-                        }
-                        onClear={() =>
-                          setClueDrafts((value) => ({
-                            ...value,
-                            [workspace.detail.id]: {
-                              ...clueDraft,
-                              location: "",
-                              locationId: null,
-                              coordinates: null,
-                              precision: null,
-                            },
-                          }))
-                        }
-                      />}
+                      {!clueDraft.locationId && (
+                        <LocationConfirmationPicker
+                          onConfirm={(location) =>
+                            setClueDrafts((value) => ({
+                              ...value,
+                              [workspace.detail.id]: {
+                                ...clueDraft,
+                                location: location.address,
+                                locationId: null,
+                                coordinates: {
+                                  longitude: location.longitude,
+                                  latitude: location.latitude,
+                                },
+                                precision: location.precision,
+                              },
+                            }))
+                          }
+                          onClear={() =>
+                            setClueDrafts((value) => ({
+                              ...value,
+                              [workspace.detail.id]: {
+                                ...clueDraft,
+                                location: "",
+                                locationId: null,
+                                coordinates: null,
+                                precision: null,
+                              },
+                            }))
+                          }
+                        />
+                      )}
                       <Button
                         type="submit"
                         size="sm"

@@ -14,7 +14,9 @@ export function FamilyIntakePage() {
       initialSessionId={resumeSessionId}
       onCancel={() => navigate("/family")}
       onConfirmed={async (caseId) => {
-        navigate(`/family/cases/${encodeURIComponent(caseId)}`, { replace: true });
+        navigate(`/family/cases/${encodeURIComponent(caseId)}`, {
+          replace: true,
+        });
       }}
     />
   );

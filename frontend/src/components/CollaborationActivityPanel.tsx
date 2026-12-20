@@ -251,7 +251,11 @@ export function CollaborationActivityPanel({
           {error}
         </p>
       )}
-      <CollaborationSpaceMap key={spaceId} members={snapshot.members} locations={locations} />
+      <CollaborationSpaceMap
+        key={spaceId}
+        members={snapshot.members}
+        locations={locations}
+      />
       <div className="mt-3 max-h-48 overflow-auto border border-slate-200 bg-white p-2">
         <div className="mb-2 flex items-center gap-1 text-xs font-medium text-slate-600">
           <MessageSquareText size={14} />

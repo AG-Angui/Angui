@@ -1,6 +1,13 @@
-import { HomeContent, type HomeContentLinkProps } from "../components/HomeContent";
+import {
+  HomeContent,
+  type HomeContentLinkProps,
+} from "../components/HomeContent";
 
-const links = { family: "#family", volunteer: "#volunteer", command: "#command" };
+const links = {
+  family: "#family",
+  volunteer: "#volunteer",
+  command: "#command",
+};
 
 function DemoLink({ to, ...props }: HomeContentLinkProps) {
   return <a href={to} {...props} />;

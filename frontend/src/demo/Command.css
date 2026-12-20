@@ -1,77 +1,399 @@
-﻿.agc{width:min(1320px,93%);margin:auto;padding:32px 0 56px;font-size:14px;color:#142f36}
-.agc button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;background:none;border:none;color:inherit;font:inherit;transition:background .16s,color .16s}
-.agc button:hover{color:#006e65;background:#edf6f3}
-.agc-top,.agc h2,.agc-id,.agc-meta,.agc-meta span,.agc nav,.agc-legend,.agc-actions{display:flex;align-items:center;gap:8px}
-.agc-top,.agc h2{justify-content:space-between}
-.agc-id{font-weight:650;color:#006e65}
-.agc-id span{font-size:13px;font-weight:450;color:#5a7279;margin-left:6px}
-.agc h1{font-size:clamp(24px,2.3vw,34px);line-height:1.35;margin:8px 0 12px;letter-spacing:.02em}
-.agc-meta{gap:18px;color:#556e75;flex-wrap:wrap}
-.agc .agc-primary{background:#006e65;padding:0 20px;min-height:44px;border-radius:9px;color:white;font-weight:600}
-.agc .agc-primary:hover{background:#00544e;color:white}
-.agc nav{border-bottom:1px solid #d5e1de;margin:18px 0 20px;gap:32px}
-.agc nav button{height:52px;color:#566d71;font-weight:600;border-bottom:3px solid transparent;padding:0 4px}
-.agc nav button[aria-pressed=true]{color:#006e65;border-color:#006e65}
-.agc-grid{display:grid;grid-template-columns:1.95fr 1fr;gap:20px}
-.agc-panel{background:white;border:1px solid #dbe5e2;border-radius:16px;overflow:hidden;margin-bottom:20px;box-shadow:0 3px 10px #14373304;display:flex;flex-direction:column}
-.agc h2{font-size:18px;font-weight:650;padding:0 22px;margin:0;min-height:62px;border-bottom:1px solid #e4ebe9}
-.agc h2 small{font-size:12px;background:#fff1de;color:#994913;padding:4px 10px;border-radius:8px}
-.agc .agc-row{padding:18px 22px;text-align:left;width:100%;gap:14px;min-height:90px;border-bottom:1px solid #edf1f0;flex:1}
-.agc-row>span:not(.agc-number){flex:1;overflow-wrap:anywhere}
-.agc-row strong{font-size:16px;font-weight:600}
-.agc-row span span{display:block;color:#5b7177;font-size:13px;margin-top:6px}
-.agc-row svg{color:#71878b;flex-shrink:0}
-.agc-number{display:grid;place-items:center;background:#fff0de;color:#a34c0b;width:32px;height:32px;border-radius:50%;font-weight:700}
-.agc-number[data-done=true]{color:#006e65;background:#e3f3ef}
-.agc .agc-link{color:#006e65;font-size:14px;font-weight:600;min-height:48px}
-.agc-teams{display:grid;grid-template-columns:repeat(4,1fr)}
-.agc-teams button+button{border-left:1px solid #e7efed}
-.agc-legend{font-size:12px;font-weight:450;color:#50696f;gap:5px}
-.agc-legend i{width:10px;height:10px;border-radius:50%;background:#006e65;margin-left:8px}
-.agc-legend i:nth-child(2){background:#da691a}
-.agc-legend i:last-child{border-radius:2px;border:1px dashed #006e65;background:#dbefea}
-.agc-map{position:relative;flex:1;min-height:clamp(350px,28vw,440px);overflow:hidden;isolation:isolate}
-.agc-land{position:absolute;inset:0}
-.agc-label{font-size:12px;color:#536b70;position:absolute;transform:translate(-50%,-50%) rotate(-12deg);white-space:nowrap;text-shadow:0 1px white}
-.agc .agc-pin{position:absolute;transform:translate(-50%,-72%);width:44px;height:44px}
-.agc .agc-pin:hover{background:transparent}
-.agc-pin span{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#d76218;border:3px solid white;box-shadow:0 3px 7px #184d4a44;display:grid;place-items:center;color:white;font-weight:bold}
-.agc-pin span>*{transform:rotate(45deg)}
-.agc-pin[data-origin=true] span{background:#006e65;width:39px;height:39px}
-.agc-pin:hover span{box-shadow:0 0 0 5px #006e6540}
-.agc-zoom{position:absolute;right:16px;bottom:16px;background:white;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px #19353424}
-.agc-zoom button{width:44px;height:44px}
-.agc-zoom button:disabled{opacity:.4;cursor:default}
-.agc-map small{position:absolute;bottom:8px;left:10px;background:#fffd;padding:2px 6px;color:#50656a}
-.agc dialog{width:min(420px,92%);border:0;border-radius:16px;margin:auto;padding:25px;color:inherit;background:white}
-.agc dialog::backdrop{background:#122e3580}
-.agc dialog h2{padding:0;min-height:40px;border:0;margin-bottom:8px}
-.agc dialog small,.agc dt{font-size:14px;color:#586f76}
-.agc dialog p{margin:20px 0;line-height:1.8}
-.agc dialog label{display:block;margin:18px 0}
-.agc dialog input,.agc dialog select{display:block;width:100%;border:1px solid #bdceca;border-radius:8px;padding:12px;margin-top:8px;font:inherit}
-.agc .agc-close{position:absolute;top:22px;right:18px;width:44px;height:44px}
-.agc-actions{justify-content:flex-end;gap:20px}
-.agc dl{margin:0}
-.agc dl>div{display:flex;padding:18px 22px;border-bottom:1px solid #edf1f0}
-.agc dt{min-width:100px}
-.agc dd{margin:0}
-@media(max-width:960px){
-  .agc-grid{grid-template-columns:1fr;gap:0}
-  .agc-teams{grid-template-columns:1fr 1fr}
+﻿.agc {
+  width: min(1320px, 93%);
+  margin: auto;
+  padding: 32px 0 56px;
+  font-size: 14px;
+  color: #142f36;
 }
-@media(max-width:640px){
-  .agc{padding-top:20px}
-  .agc-top{align-items:flex-start;flex-direction:column;gap:14px}
-  .agc-meta{gap:8px 12px;font-size:13px}
-  .agc nav{gap:0;justify-content:space-between;margin:14px 0}
-  .agc nav button{font-size:13px;padding:0}
-  .agc nav svg{display:none}
-  .agc h2{padding:0 12px;font-size:16px;min-height:54px;flex-wrap:wrap}
-  .agc-legend{gap:3px}
-  .agc-legend i{margin-left:3px}
-  .agc-teams{grid-template-columns:1fr}
-  .agc-map{min-height:300px}
-  .agc .agc-row{min-height:76px;padding:14px}
-  .agc-label:nth-of-type(4),.agc-label:nth-of-type(5){display:none}
+.agc button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.agc button:hover {
+  color: #006e65;
+  background: #edf6f3;
+}
+.agc-top,
+.agc h2,
+.agc-id,
+.agc-meta,
+.agc-meta span,
+.agc nav,
+.agc-legend,
+.agc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.agc-top,
+.agc h2 {
+  justify-content: space-between;
+}
+.agc-id {
+  font-weight: 650;
+  color: #006e65;
+}
+.agc-id span {
+  font-size: 13px;
+  font-weight: 450;
+  color: #5a7279;
+  margin-left: 6px;
+}
+.agc h1 {
+  font-size: clamp(24px, 2.3vw, 34px);
+  line-height: 1.35;
+  margin: 8px 0 12px;
+  letter-spacing: 0.02em;
+}
+.agc-meta {
+  gap: 18px;
+  color: #556e75;
+  flex-wrap: wrap;
+}
+.agc .agc-primary {
+  background: #006e65;
+  padding: 0 20px;
+  min-height: 44px;
+  border-radius: 9px;
+  color: white;
+  font-weight: 600;
+}
+.agc .agc-primary:hover {
+  background: #00544e;
+  color: white;
+}
+.agc nav {
+  border-bottom: 1px solid #d5e1de;
+  margin: 18px 0 20px;
+  gap: 32px;
+}
+.agc nav button {
+  height: 52px;
+  color: #566d71;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  padding: 0 4px;
+}
+.agc nav button[aria-pressed="true"] {
+  color: #006e65;
+  border-color: #006e65;
+}
+.agc-grid {
+  display: grid;
+  grid-template-columns: 1.95fr 1fr;
+  gap: 20px;
+}
+.agc-panel {
+  background: white;
+  border: 1px solid #dbe5e2;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 10px #14373304;
+  display: flex;
+  flex-direction: column;
+}
+.agc h2 {
+  font-size: 18px;
+  font-weight: 650;
+  padding: 0 22px;
+  margin: 0;
+  min-height: 62px;
+  border-bottom: 1px solid #e4ebe9;
+}
+.agc h2 small {
+  font-size: 12px;
+  background: #fff1de;
+  color: #994913;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+.agc .agc-row {
+  padding: 18px 22px;
+  text-align: left;
+  width: 100%;
+  gap: 14px;
+  min-height: 90px;
+  border-bottom: 1px solid #edf1f0;
+  flex: 1;
+}
+.agc-row > span:not(.agc-number) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.agc-row strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.agc-row span span {
+  display: block;
+  color: #5b7177;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.agc-row svg {
+  color: #71878b;
+  flex-shrink: 0;
+}
+.agc-number {
+  display: grid;
+  place-items: center;
+  background: #fff0de;
+  color: #a34c0b;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.agc-number[data-done="true"] {
+  color: #006e65;
+  background: #e3f3ef;
+}
+.agc .agc-link {
+  color: #006e65;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 48px;
+}
+.agc-teams {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.agc-teams button + button {
+  border-left: 1px solid #e7efed;
+}
+.agc-legend {
+  font-size: 12px;
+  font-weight: 450;
+  color: #50696f;
+  gap: 5px;
+}
+.agc-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #006e65;
+  margin-left: 8px;
+}
+.agc-legend i:nth-child(2) {
+  background: #da691a;
+}
+.agc-legend i:last-child {
+  border-radius: 2px;
+  border: 1px dashed #006e65;
+  background: #dbefea;
+}
+.agc-map {
+  position: relative;
+  flex: 1;
+  min-height: clamp(350px, 28vw, 440px);
+  overflow: hidden;
+  isolation: isolate;
+}
+.agc-land {
+  position: absolute;
+  inset: 0;
+}
+.agc-label {
+  font-size: 12px;
+  color: #536b70;
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  white-space: nowrap;
+  text-shadow: 0 1px white;
+}
+.agc .agc-pin {
+  position: absolute;
+  transform: translate(-50%, -72%);
+  width: 44px;
+  height: 44px;
+}
+.agc .agc-pin:hover {
+  background: transparent;
+}
+.agc-pin span {
+  width: 32px;
+  height: 32px;
+  border-radius: 50% 50% 50% 4px;
+  transform: rotate(-45deg);
+  background: #d76218;
+  border: 3px solid white;
+  box-shadow: 0 3px 7px #184d4a44;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-weight: bold;
+}
+.agc-pin span > * {
+  transform: rotate(45deg);
+}
+.agc-pin[data-origin="true"] span {
+  background: #006e65;
+  width: 39px;
+  height: 39px;
+}
+.agc-pin:hover span {
+  box-shadow: 0 0 0 5px #006e6540;
+}
+.agc-zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px #19353424;
+}
+.agc-zoom button {
+  width: 44px;
+  height: 44px;
+}
+.agc-zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.agc-map small {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  background: #fffd;
+  padding: 2px 6px;
+  color: #50656a;
+}
+.agc dialog {
+  width: min(420px, 92%);
+  border: 0;
+  border-radius: 16px;
+  margin: auto;
+  padding: 25px;
+  color: inherit;
+  background: white;
+}
+.agc dialog::backdrop {
+  background: #122e3580;
+}
+.agc dialog h2 {
+  padding: 0;
+  min-height: 40px;
+  border: 0;
+  margin-bottom: 8px;
+}
+.agc dialog small,
+.agc dt {
+  font-size: 14px;
+  color: #586f76;
+}
+.agc dialog p {
+  margin: 20px 0;
+  line-height: 1.8;
+}
+.agc dialog label {
+  display: block;
+  margin: 18px 0;
+}
+.agc dialog input,
+.agc dialog select {
+  display: block;
+  width: 100%;
+  border: 1px solid #bdceca;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 8px;
+  font: inherit;
+}
+.agc .agc-close {
+  position: absolute;
+  top: 22px;
+  right: 18px;
+  width: 44px;
+  height: 44px;
+}
+.agc-actions {
+  justify-content: flex-end;
+  gap: 20px;
+}
+.agc dl {
+  margin: 0;
+}
+.agc dl > div {
+  display: flex;
+  padding: 18px 22px;
+  border-bottom: 1px solid #edf1f0;
+}
+.agc dt {
+  min-width: 100px;
+}
+.agc dd {
+  margin: 0;
+}
+@media (max-width: 960px) {
+  .agc-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .agc-teams {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .agc {
+    padding-top: 20px;
+  }
+  .agc-top {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .agc-meta {
+    gap: 8px 12px;
+    font-size: 13px;
+  }
+  .agc nav {
+    gap: 0;
+    justify-content: space-between;
+    margin: 14px 0;
+  }
+  .agc nav button {
+    font-size: 13px;
+    padding: 0;
+  }
+  .agc nav svg {
+    display: none;
+  }
+  .agc h2 {
+    padding: 0 12px;
+    font-size: 16px;
+    min-height: 54px;
+    flex-wrap: wrap;
+  }
+  .agc-legend {
+    gap: 3px;
+  }
+  .agc-legend i {
+    margin-left: 3px;
+  }
+  .agc-teams {
+    grid-template-columns: 1fr;
+  }
+  .agc-map {
+    min-height: 300px;
+  }
+  .agc .agc-row {
+    min-height: 76px;
+    padding: 14px;
+  }
+  .agc-label:nth-of-type(4),
+  .agc-label:nth-of-type(5) {
+    display: none;
+  }
 }

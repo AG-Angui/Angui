@@ -127,7 +127,8 @@ test("the intake confirmation workflow creates one browser-visible case only aft
 
   await useFamilySession(page, token);
   await expect(
-    page.getByRole("article", { name: `求助记录：${displayName}` })
+    page
+      .getByRole("article", { name: `求助记录：${displayName}` })
       .getByRole("link", { name: "查看公开进展" }),
   ).toHaveAttribute("href", `/family/cases/${firstConfirmation.case_id}`);
 });

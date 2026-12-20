@@ -3,7 +3,9 @@ import { expect, type Page } from "@playwright/test";
 /** Wait until the unauthenticated login shell is interactive. */
 export async function openLoginShell(page: Page) {
   await page.goto("/login", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "安归 · 统一身份入口" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "安归 · 统一身份入口" }),
+  ).toBeVisible();
   await expect(page.getByRole("group", { name: "身份入口" })).toBeVisible();
 }
 

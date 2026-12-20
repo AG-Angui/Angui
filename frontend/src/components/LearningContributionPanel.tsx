@@ -92,7 +92,8 @@ export function LearningContributionPanel({
       proposalPending.current ||
       !proposal.trim() ||
       !proposalReason.trim()
-    ) return;
+    )
+      return;
     proposalPending.current = true;
     setProposalBusy(true);
     setProposalMessage("");
@@ -132,7 +133,9 @@ export function LearningContributionPanel({
             <Input
               aria-label="草稿标题"
               value={draft.title}
-              onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+              onChange={(event) =>
+                setDraft({ ...draft, title: event.target.value })
+              }
               required
               disabled={draftBusy}
             />
@@ -218,7 +221,10 @@ export function LearningContributionPanel({
             </Button>
           </div>
           {draftMessage && (
-            <p className="m-0 text-sm text-slate-700 lg:col-span-2" role="status">
+            <p
+              className="m-0 text-sm text-slate-700 lg:col-span-2"
+              role="status"
+            >
               {draftMessage}
             </p>
           )}
@@ -258,7 +264,10 @@ export function LearningContributionPanel({
             </Button>
           </div>
           {proposalMessage && (
-            <p className="m-0 text-sm text-slate-700 lg:col-span-2" role="status">
+            <p
+              className="m-0 text-sm text-slate-700 lg:col-span-2"
+              role="status"
+            >
               {proposalMessage}
             </p>
           )}

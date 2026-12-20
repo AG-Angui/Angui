@@ -1,27 +1,143 @@
-﻿* {box-sizing:border-box}
-body {margin:0;background:#f4f7f6;color:#142f36;font:16px/1.55 "PingFang SC","Microsoft YaHei",sans-serif}
-h1,h2,h3,h4,p,ul,ol,figure {margin:0}
-a {color:inherit;text-decoration:none}
-button,input,textarea,select {font:inherit;color:inherit}
-button {border:none;padding:0;background:none;cursor:pointer}
-:focus-visible {outline:3px solid #147bae;outline-offset:3px}
-svg {flex-shrink:0}
-.demo-bar {background:white;border-bottom:1px solid #dce6e3}
-.demo-inner {width:min(1280px,92%);margin:auto;display:flex;align-items:center;justify-content:space-between;min-height:71px}
-.demo-brand,.demo-login,.demo-inner nav,.demo-inner nav a {display:flex;align-items:center}
-.demo-brand {font-size:25px;font-weight:750;gap:7px;color:#006e65}
-.demo-brand small {font-weight:500;font-size:12px;padding:2px 7px;border-radius:5px;color:#426760;background:#ebf5f1}
-.demo-inner nav {gap:clamp(18px,3vw,50px)}
-.demo-inner nav a {height:71px;color:#49605f;font-size:15px;position:relative}
-.demo-inner nav a:hover,.demo-inner nav a[aria-current] {color:#006e65}
-.demo-inner nav a[aria-current] {font-weight:bold}
-.demo-inner nav a[aria-current]::after {content:"";position:absolute;bottom:0;left:10%;width:80%;height:3px;background:#006e65;border-radius:2px}
-.demo-login {background:#006e65;color:white;font-size:14px;font-weight:bold;gap:6px;padding:0 18px;height:44px;border-radius:10px}
-.demo-login:hover {background:#01544d}
-@media(max-width:760px){
-  .demo-inner {flex-wrap:wrap;padding-top:10px}
-  .demo-brand {font-size:22px}
-  .demo-inner nav {order:3;width:100%;justify-content:space-between;gap:4px}
-  .demo-inner nav a {height:48px;font-size:14px}
+﻿* {
+  box-sizing: border-box;
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+body {
+  margin: 0;
+  background: #f4f7f6;
+  color: #142f36;
+  font:
+    16px/1.55 "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: none;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #147bae;
+  outline-offset: 3px;
+}
+svg {
+  flex-shrink: 0;
+}
+.demo-bar {
+  background: white;
+  border-bottom: 1px solid #dce6e3;
+}
+.demo-inner {
+  width: min(1280px, 92%);
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 71px;
+}
+.demo-brand,
+.demo-login,
+.demo-inner nav,
+.demo-inner nav a {
+  display: flex;
+  align-items: center;
+}
+.demo-brand {
+  font-size: 25px;
+  font-weight: 750;
+  gap: 7px;
+  color: #006e65;
+}
+.demo-brand small {
+  font-weight: 500;
+  font-size: 12px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: #426760;
+  background: #ebf5f1;
+}
+.demo-inner nav {
+  gap: clamp(18px, 3vw, 50px);
+}
+.demo-inner nav a {
+  height: 71px;
+  color: #49605f;
+  font-size: 15px;
+  position: relative;
+}
+.demo-inner nav a:hover,
+.demo-inner nav a[aria-current] {
+  color: #006e65;
+}
+.demo-inner nav a[aria-current] {
+  font-weight: bold;
+}
+.demo-inner nav a[aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  width: 80%;
+  height: 3px;
+  background: #006e65;
+  border-radius: 2px;
+}
+.demo-login {
+  background: #006e65;
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  gap: 6px;
+  padding: 0 18px;
+  height: 44px;
+  border-radius: 10px;
+}
+.demo-login:hover {
+  background: #01544d;
+}
+@media (max-width: 760px) {
+  .demo-inner {
+    flex-wrap: wrap;
+    padding-top: 10px;
+  }
+  .demo-brand {
+    font-size: 22px;
+  }
+  .demo-inner nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .demo-inner nav a {
+    height: 48px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

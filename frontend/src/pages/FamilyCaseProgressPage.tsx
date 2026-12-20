@@ -71,12 +71,19 @@ function progressDateLabel(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "时间未提供"
-    : new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    : new Intl.DateTimeFormat("zh-CN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(date);
 }
 
 const caseStatusLabels: Record<CaseDetail["status"], string> = {
-  active: "正在跟进", ended: "已结束", reviewing: "复盘中",
-  archived: "已归档", resolved: "已找到", closed: "已结束",
+  active: "正在跟进",
+  ended: "已结束",
+  reviewing: "复盘中",
+  archived: "已归档",
+  resolved: "已找到",
+  closed: "已结束",
 };
 
 function toDateTimeLocal(value: string | null) {
@@ -167,7 +174,6 @@ function ElderProfileEditor({
 }) {
   const [draft, setDraft] = useState(() => profileDraft(detail.elder_profile));
   const [ageError, setAgeError] = useState("");
-
 
   function update(key: keyof ProfileDraft, value: string) {
     setAgeError("");
@@ -338,7 +344,10 @@ function FamilyCaseProgressView() {
   const [clueOccurredAt, setClueOccurredAt] = useState("");
   const [clueLocation, setClueLocation] = useState("");
   const [clueLocationId, setClueLocationId] = useState("");
-  const [clueCoordinates, setClueCoordinates] = useState<{ longitude: number; latitude: number } | null>(null);
+  const [clueCoordinates, setClueCoordinates] = useState<{
+    longitude: number;
+    latitude: number;
+  } | null>(null);
   const [clueLocationPrecision, setClueLocationPrecision] = useState<
     LocationPrecision | ""
   >("");
@@ -393,7 +402,11 @@ function FamilyCaseProgressView() {
   }, [caseId, searchParams]);
 
   useEffect(() => {
-    if (!isLoading && openSection === "clue" && searchParams.get("section") === "clue") {
+    if (
+      !isLoading &&
+      openSection === "clue" &&
+      searchParams.get("section") === "clue"
+    ) {
       clueInputRef.current?.focus();
     }
   }, [isLoading, openSection, searchParams]);
@@ -405,15 +418,25 @@ function FamilyCaseProgressView() {
   function openClueForm() {
     setOpenSection("clue");
     requestAnimationFrame(() => {
-      document.getElementById("family-clue-form")?.scrollIntoView({ block: "start" });
+      document
+        .getElementById("family-clue-form")
+        ?.scrollIntoView({ block: "start" });
       clueInputRef.current?.focus({ preventScroll: true });
     });
   }
 
   const publicEvents = useMemo(
-    () => [...(progress?.confirmed_progress ?? [])]
-      .filter((item) => item.progress_type === "confirmed_update" && item.review_status === "confirmed")
-      .sort((a, b) => (Date.parse(b.updated_at) || 0) - (Date.parse(a.updated_at) || 0)),
+    () =>
+      [...(progress?.confirmed_progress ?? [])]
+        .filter(
+          (item) =>
+            item.progress_type === "confirmed_update" &&
+            item.review_status === "confirmed",
+        )
+        .sort(
+          (a, b) =>
+            (Date.parse(b.updated_at) || 0) - (Date.parse(a.updated_at) || 0),
+        ),
     [progress],
   );
 
@@ -496,14 +519,18 @@ function FamilyCaseProgressView() {
         source_type: clueSourceType,
         content: clue.trim(),
         occurred_at: toIsoOrNull(clueOccurredAt),
-        ...(clueLocationId ? {
-          location_id: clueLocationId,
-          location_text: null,
-        } : {
-          location_text: nullable(clueLocation),
-          location_precision: clueLocationPrecision || null,
-          ...(clueCoordinates ? { ...clueCoordinates, location_kind: "point" as const } : {}),
-        }),
+        ...(clueLocationId
+          ? {
+              location_id: clueLocationId,
+              location_text: null,
+            }
+          : {
+              location_text: nullable(clueLocation),
+              location_precision: clueLocationPrecision || null,
+              ...(clueCoordinates
+                ? { ...clueCoordinates, location_kind: "point" as const }
+                : {}),
+            }),
         raw_record_reference: nullable(clueRawReference),
         next_action: nullable(clueNextAction),
         attachment_ids: linkedAttachmentIds,
@@ -600,7 +627,9 @@ function FamilyCaseProgressView() {
           <p role="alert" className="text-sm text-[#9e2b28]">
             {error || "找不到这份家属案件。"}
           </p>
-          <Button variant="secondary" onPress={() => void load()}>重试加载</Button>
+          <Button variant="secondary" onPress={() => void load()}>
+            重试加载
+          </Button>
           <Link
             className="mt-5 inline-flex text-sm font-semibold text-[#0d5b56]"
             to="/family"
@@ -620,18 +649,38 @@ function FamilyCaseProgressView() {
       <div className="family-progress-container">
         <header className="family-progress-heading">
           <div>
-            <Link to="/family" className="family-progress-back"><ArrowLeft size={18} aria-hidden="true" />返回家属端</Link>
-            <h1>{detail.elder_profile.display_name || "待完善的老人资料"}<span>案件进展</span></h1>
+            <Link to="/family" className="family-progress-back">
+              <ArrowLeft size={18} aria-hidden="true" />
+              返回家属端
+            </Link>
+            <h1>
+              {detail.elder_profile.display_name || "待完善的老人资料"}
+              <span>案件进展</span>
+            </h1>
             <p className="family-progress-code">案件 {detail.case_code}</p>
           </div>
-          <Button variant="ghost" isDisabled={isRefreshing} onPress={() => void load(true)}>
-            <RefreshCw size={16} aria-hidden="true" />{isRefreshing ? "正在刷新" : "刷新进展"}
+          <Button
+            variant="ghost"
+            isDisabled={isRefreshing}
+            onPress={() => void load(true)}
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+            {isRefreshing ? "正在刷新" : "刷新进展"}
           </Button>
         </header>
         <section className="family-progress-status" aria-label="案件状态摘要">
-          <span className="family-progress-icon"><ShieldCheck size={22} aria-hidden="true" /></span>
-          <div><span className="family-progress-muted">案件状态</span><p className="family-progress-status-label">{caseStatusLabels[progress.status]}</p></div>
-          <p>这里展示已审核的公开进展；您提交的资料、地点和线索会先进入人工审核。</p>
+          <span className="family-progress-icon">
+            <ShieldCheck size={22} aria-hidden="true" />
+          </span>
+          <div>
+            <span className="family-progress-muted">案件状态</span>
+            <p className="family-progress-status-label">
+              {caseStatusLabels[progress.status]}
+            </p>
+          </div>
+          <p>
+            这里展示已审核的公开进展；您提交的资料、地点和线索会先进入人工审核。
+          </p>
         </section>
         {error && (
           <p
@@ -652,25 +701,71 @@ function FamilyCaseProgressView() {
 
         <div className="family-progress-grid">
           <div className="family-progress-primary">
-            <section className="family-progress-latest" aria-labelledby="latest-progress-title">
+            <section
+              className="family-progress-latest"
+              aria-labelledby="latest-progress-title"
+            >
               <Clock3 size={20} aria-hidden="true" />
-              <div><h2 id="latest-progress-title">最新公开摘要</h2>
-                {publicEvents[0] ? <><p>有一条已审核的进展更新</p><time dateTime={publicEvents[0].updated_at}>{progressDateLabel(publicEvents[0].updated_at)}</time></> : <p>暂无已审核的公开进展，请留意后续更新。</p>}
-                <p className="family-progress-muted">仅表示公开记录更新，不代表搜寻阶段或完成比例。</p>
+              <div>
+                <h2 id="latest-progress-title">最新公开摘要</h2>
+                {publicEvents[0] ? (
+                  <>
+                    <p>有一条已审核的进展更新</p>
+                    <time dateTime={publicEvents[0].updated_at}>
+                      {progressDateLabel(publicEvents[0].updated_at)}
+                    </time>
+                  </>
+                ) : (
+                  <p>暂无已审核的公开进展，请留意后续更新。</p>
+                )}
+                <p className="family-progress-muted">
+                  仅表示公开记录更新，不代表搜寻阶段或完成比例。
+                </p>
               </div>
             </section>
-            <section className="family-progress-panel" aria-labelledby="public-progress-title">
-              <div className="family-progress-section-heading"><div><p className="family-progress-eyebrow">只看公开信息 · 最新在前</p><h2 id="public-progress-title">公开进展</h2></div><ShieldCheck size={22} aria-hidden="true" /></div>
-              <p className="family-progress-contract-note">当前公开接口仅提供审核结果和更新时间，暂不提供事件正文、发布人或关联附件。不从内部线索推断进展或配图。</p>
-              {publicEvents.length === 0 ? <p className="family-progress-empty">目前还没有新的公开进展。审核完成后会在这里更新。</p> : (
-                <ol className="family-progress-timeline" aria-label="已审核公开进展时间线">
+            <section
+              className="family-progress-panel"
+              aria-labelledby="public-progress-title"
+            >
+              <div className="family-progress-section-heading">
+                <div>
+                  <p className="family-progress-eyebrow">
+                    只看公开信息 · 最新在前
+                  </p>
+                  <h2 id="public-progress-title">公开进展</h2>
+                </div>
+                <ShieldCheck size={22} aria-hidden="true" />
+              </div>
+              <p className="family-progress-contract-note">
+                当前公开接口仅提供审核结果和更新时间，暂不提供事件正文、发布人或关联附件。不从内部线索推断进展或配图。
+              </p>
+              {publicEvents.length === 0 ? (
+                <p className="family-progress-empty">
+                  目前还没有新的公开进展。审核完成后会在这里更新。
+                </p>
+              ) : (
+                <ol
+                  className="family-progress-timeline"
+                  aria-label="已审核公开进展时间线"
+                >
                   {publicEvents.map((item, index) => (
                     <li key={item.clue_id}>
-                      <span className="family-progress-node" aria-hidden="true"><CheckCircle2 size={18} /></span>
+                      <span className="family-progress-node" aria-hidden="true">
+                        <CheckCircle2 size={18} />
+                      </span>
                       <div className="family-progress-event">
-                        <div className="family-progress-event-heading"><h3>已审核的进展更新</h3>{index === 0 && <span className="family-progress-badge">最新</span>}</div>
-                        <time dateTime={item.updated_at}>{progressDateLabel(item.updated_at)}</time>
-                        <p>此条记录已通过人工审核。具体进展内容暂未由公开接口提供。</p>
+                        <div className="family-progress-event-heading">
+                          <h3>已审核的进展更新</h3>
+                          {index === 0 && (
+                            <span className="family-progress-badge">最新</span>
+                          )}
+                        </div>
+                        <time dateTime={item.updated_at}>
+                          {progressDateLabel(item.updated_at)}
+                        </time>
+                        <p>
+                          此条记录已通过人工审核。具体进展内容暂未由公开接口提供。
+                        </p>
                       </div>
                     </li>
                   ))}
@@ -678,22 +773,67 @@ function FamilyCaseProgressView() {
               )}
             </section>
           </div>
-          <aside className="family-progress-secondary" aria-label="家属补充与本人资料">
-            <section className="family-progress-panel" aria-labelledby="family-follow-up-title">
+          <aside
+            className="family-progress-secondary"
+            aria-label="家属补充与本人资料"
+          >
+            <section
+              className="family-progress-panel"
+              aria-labelledby="family-follow-up-title"
+            >
               <h2 id="family-follow-up-title">待补充与审核</h2>
-              <p className="family-progress-muted">线索审核独立于案件状态；等待审核不等于需要重新提交。</p>
-              {progress.requested_family_information.length === 0 ? <p className="family-progress-empty">目前没有待补充或待审核的本人线索。</p> : (
+              <p className="family-progress-muted">
+                线索审核独立于案件状态；等待审核不等于需要重新提交。
+              </p>
+              {progress.requested_family_information.length === 0 ? (
+                <p className="family-progress-empty">
+                  目前没有待补充或待审核的本人线索。
+                </p>
+              ) : (
                 <ul className="family-progress-follow-ups">
-                  {progress.requested_family_information.map((item) => <li key={item.clue_id}><strong>{item.review_status === "needs_verification" ? "本人线索待核实" : "本人线索待人工审核"}</strong><time dateTime={item.updated_at}>{progressDateLabel(item.updated_at)}</time><p>{item.review_status === "needs_verification" ? "如有可核对的新信息，可继续补充。接口暂未提供具体问题。" : "已收到您提交的线索，请等待审核；有新信息时再补充。"}</p></li>)}
+                  {progress.requested_family_information.map((item) => (
+                    <li key={item.clue_id}>
+                      <strong>
+                        {item.review_status === "needs_verification"
+                          ? "本人线索待核实"
+                          : "本人线索待人工审核"}
+                      </strong>
+                      <time dateTime={item.updated_at}>
+                        {progressDateLabel(item.updated_at)}
+                      </time>
+                      <p>
+                        {item.review_status === "needs_verification"
+                          ? "如有可核对的新信息，可继续补充。接口暂未提供具体问题。"
+                          : "已收到您提交的线索，请等待审核；有新信息时再补充。"}
+                      </p>
+                    </li>
+                  ))}
                 </ul>
               )}
             </section>
-            <section className="family-progress-actions family-progress-panel" aria-labelledby="family-actions-title">
+            <section
+              className="family-progress-actions family-progress-panel"
+              aria-labelledby="family-actions-title"
+            >
               <h2 id="family-actions-title">我可以做什么</h2>
-              {canAdd ? <Button variant="primary" fullWidth onPress={openClueForm}><MessageCirclePlus size={18} aria-hidden="true" />补充线索或资料</Button> : <p>案件已不在跟进中，暂不接受新线索、地点和图片。</p>}
-              <a href="#family-profile-editor" onClick={() => setOpenSection("profile")}>更正人物资料</a>
+              {canAdd ? (
+                <Button variant="primary" fullWidth onPress={openClueForm}>
+                  <MessageCirclePlus size={18} aria-hidden="true" />
+                  补充线索或资料
+                </Button>
+              ) : (
+                <p>案件已不在跟进中，暂不接受新线索、地点和图片。</p>
+              )}
+              <a
+                href="#family-profile-editor"
+                onClick={() => setOpenSection("profile")}
+              >
+                更正人物资料
+              </a>
               {canAdd && <a href="#places-title">补充常去地点</a>}
-              <p className="family-progress-muted">补充内容由人工审核，不会自动成为公开事实。</p>
+              <p className="family-progress-muted">
+                补充内容由人工审核，不会自动成为公开事实。
+              </p>
             </section>
             <section
               className="border border-[#d8e3e0] bg-white p-5"
@@ -836,118 +976,124 @@ function FamilyCaseProgressView() {
           </aside>
         </div>
         <div className="family-progress-editors">
+          <section
+            className="border border-[#d8e3e0] bg-white"
+            id="family-profile-editor"
+            aria-labelledby="profile-title"
+          >
+            <button
+              type="button"
+              className="flex w-full items-center justify-between px-5 py-4 text-left sm:px-6"
+              aria-expanded={openSection === "profile"}
+              onClick={() =>
+                setOpenSection((current) =>
+                  current === "profile" ? null : "profile",
+                )
+              }
+            >
+              <span>
+                <p className="text-sm font-semibold text-[#1e7d74]">
+                  家属可以补充
+                </p>
+                <h2
+                  id="profile-title"
+                  className="mt-1 text-xl font-bold text-[#183330]"
+                >
+                  补充或更正人物资料
+                </h2>
+              </span>
+              <ChevronDown
+                size={20}
+                className={openSection === "profile" ? "rotate-180" : ""}
+              />
+            </button>
+            {openSection === "profile" && (
+              <ElderProfileEditor
+                key={detail.id}
+                detail={detail}
+                isSaving={isSavingProfile}
+                onSave={saveProfile}
+              />
+            )}
+          </section>
+          {canAdd && (
             <section
-              className="border border-[#d8e3e0] bg-white"
-              id="family-profile-editor"
-              aria-labelledby="profile-title"
+              className="border border-[#bcd1cc] bg-[#eef7f5]"
+              id="family-clue-form"
+              aria-labelledby="new-clue-title"
             >
               <button
                 type="button"
                 className="flex w-full items-center justify-between px-5 py-4 text-left sm:px-6"
-                aria-expanded={openSection === "profile"}
+                aria-expanded={openSection === "clue"}
                 onClick={() =>
                   setOpenSection((current) =>
-                    current === "profile" ? null : "profile",
+                    current === "clue" ? null : "clue",
                   )
                 }
               >
-                <span>
-                  <p className="text-sm font-semibold text-[#1e7d74]">
-                    家属可以补充
-                  </p>
-                  <h2
-                    id="profile-title"
-                    className="mt-1 text-xl font-bold text-[#183330]"
-                  >
-                    补充或更正人物资料
-                  </h2>
+                <span className="flex items-center gap-3">
+                  <MessageCirclePlus
+                    size={21}
+                    className="text-[#0d5b56]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <h2
+                      id="new-clue-title"
+                      className="text-lg font-bold text-[#183330]"
+                    >
+                      提交一条新线索
+                    </h2>
+                    <p className="mt-1 text-sm text-[#49615d]">
+                      只提交可核对的观察；提交后会进入人工审核。
+                    </p>
+                  </span>
                 </span>
                 <ChevronDown
                   size={20}
-                  className={openSection === "profile" ? "rotate-180" : ""}
+                  className={openSection === "clue" ? "rotate-180" : ""}
                 />
               </button>
-              {openSection === "profile" && (
-                <ElderProfileEditor
-                  key={detail.id}
-                  detail={detail}
-                  isSaving={isSavingProfile}
-                  onSave={saveProfile}
-                />
-              )}
-            </section>
-            {canAdd && (
-              <section
-                className="border border-[#bcd1cc] bg-[#eef7f5]"
-                id="family-clue-form"
-                aria-labelledby="new-clue-title"
-              >
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between px-5 py-4 text-left sm:px-6"
-                  aria-expanded={openSection === "clue"}
-                  onClick={() =>
-                    setOpenSection((current) =>
-                      current === "clue" ? null : "clue",
-                    )
-                  }
+              {openSection === "clue" && (
+                <form
+                  className="family-progress-clue-fields grid gap-5 border-t border-[#bcd1cc] p-5 sm:p-6"
+                  onSubmit={(event) => void submitClue(event)}
                 >
-                  <span className="flex items-center gap-3">
-                    <MessageCirclePlus
-                      size={21}
-                      className="text-[#0d5b56]"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <h2
-                        id="new-clue-title"
-                        className="text-lg font-bold text-[#183330]"
-                      >
-                        提交一条新线索
-                      </h2>
-                      <p className="mt-1 text-sm text-[#49615d]">
-                        只提交可核对的观察；提交后会进入人工审核。
-                      </p>
-                    </span>
-                  </span>
-                  <ChevronDown
-                    size={20}
-                    className={openSection === "clue" ? "rotate-180" : ""}
-                  />
-                </button>
-                {openSection === "clue" && (
-                  <form
-                    className="family-progress-clue-fields grid gap-5 border-t border-[#bcd1cc] p-5 sm:p-6"
-                    onSubmit={(event) => void submitClue(event)}
-                  >
-                    <div className="space-y-4">
-                      <Field label="线索内容" required>
-                        <textarea
-                          aria-label="新线索内容"
-                          ref={clueInputRef}
-                          className={`${inputClass} min-h-36 resize-y`}
-                          value={clue}
-                          maxLength={4_000}
-                          onChange={(event) => setClue(event.target.value)}
-                          required
-                        />
-                      </Field>
-                      <CaseLocationSelect
-                        caseId={caseId}
-                        token={token}
-                        locations={detail.clues.map((item) => item.location)}
-                        value={clueLocationId}
-                        onChange={(location) => {
-                          setClueLocationId(location?.id ?? "");
-                          setClueCoordinates(null);
-                          setClueLocation(location?.location_text ?? "");
-                          setClueLocationPrecision(location?.location_precision ?? "");
-                        }}
+                  <div className="space-y-4">
+                    <Field label="线索内容" required>
+                      <textarea
+                        aria-label="新线索内容"
+                        ref={clueInputRef}
+                        className={`${inputClass} min-h-36 resize-y`}
+                        value={clue}
+                        maxLength={4_000}
+                        onChange={(event) => setClue(event.target.value)}
+                        required
                       />
-                      {!clueLocationId && <LocationConfirmationPicker
+                    </Field>
+                    <CaseLocationSelect
+                      caseId={caseId}
+                      token={token}
+                      locations={detail.clues.map((item) => item.location)}
+                      value={clueLocationId}
+                      onChange={(location) => {
+                        setClueLocationId(location?.id ?? "");
+                        setClueCoordinates(null);
+                        setClueLocation(location?.location_text ?? "");
+                        setClueLocationPrecision(
+                          location?.location_precision ?? "",
+                        );
+                      }}
+                    />
+                    {!clueLocationId && (
+                      <LocationConfirmationPicker
                         onConfirm={(location) => {
                           setClueLocationId("");
-                          setClueCoordinates({ longitude: location.longitude, latitude: location.latitude });
+                          setClueCoordinates({
+                            longitude: location.longitude,
+                            latitude: location.latitude,
+                          });
                           setClueLocation(location.address);
                           setClueLocationPrecision(location.precision);
                         }}
@@ -957,133 +1103,133 @@ function FamilyCaseProgressView() {
                           setClueLocation("");
                           setClueLocationPrecision("");
                         }}
-                      />}
-                    </div>
-                    <div className="space-y-4">
-                      <Field label="来源类型">
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-4">
+                    <Field label="来源类型">
+                      <select
+                        aria-label="来源类型"
+                        className={inputClass}
+                        value={clueSourceType}
+                        onChange={(event) =>
+                          setClueSourceType(
+                            event.target.value as PublicClueSourceType,
+                          )
+                        }
+                      >
+                        <option value="manual_report">人工上报</option>
+                        <option value="field_report">现场反馈</option>
+                      </select>
+                    </Field>
+                    <Field label="发生时间">
+                      <input
+                        aria-label="发生时间"
+                        type="datetime-local"
+                        className={inputClass}
+                        value={clueOccurredAt}
+                        onChange={(event) =>
+                          setClueOccurredAt(event.target.value)
+                        }
+                      />
+                    </Field>
+                    <Field label="地点">
+                      <input
+                        aria-label="地点"
+                        className={inputClass}
+                        value={clueLocation}
+                        disabled={!!clueLocationId}
+                        maxLength={500}
+                        onChange={(event) => {
+                          setClueLocationId("");
+                          setClueCoordinates(null);
+                          setClueLocation(event.target.value);
+                        }}
+                      />
+                    </Field>
+                    <Field label="地点精度">
+                      <select
+                        aria-label="地点精度"
+                        className={inputClass}
+                        value={clueLocationPrecision}
+                        disabled={!!clueLocationId}
+                        onChange={(event) => {
+                          setClueLocationId("");
+                          setClueLocationPrecision(
+                            event.target.value as LocationPrecision | "",
+                          );
+                        }}
+                      >
+                        <option value="">未提供</option>
+                        <option value="exact">精确</option>
+                        <option value="approximate">约略</option>
+                        <option value="unknown">未知</option>
+                      </select>
+                    </Field>
+                    <Field label="受控原始记录引用">
+                      <input
+                        aria-label="受控原始记录引用"
+                        className={inputClass}
+                        value={clueRawReference}
+                        maxLength={500}
+                        onChange={(event) =>
+                          setClueRawReference(event.target.value)
+                        }
+                      />
+                    </Field>
+                    <Field label="下一步动作">
+                      <input
+                        aria-label="下一步动作"
+                        className={inputClass}
+                        value={clueNextAction}
+                        maxLength={500}
+                        onChange={(event) =>
+                          setClueNextAction(event.target.value)
+                        }
+                      />
+                    </Field>
+                    {ownAttachments.length > 0 && (
+                      <Field label="关联本人附件">
                         <select
-                          aria-label="来源类型"
-                          className={inputClass}
-                          value={clueSourceType}
+                          aria-label="关联本人附件"
+                          multiple
+                          className={`${inputClass} min-h-24`}
+                          value={linkedAttachmentIds}
                           onChange={(event) =>
-                            setClueSourceType(
-                              event.target.value as PublicClueSourceType,
+                            setLinkedAttachmentIds(
+                              Array.from(
+                                event.target.selectedOptions,
+                                (option) => option.value,
+                              ),
                             )
                           }
                         >
-                          <option value="manual_report">人工上报</option>
-                          <option value="field_report">现场反馈</option>
+                          {ownAttachments.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.original_filename}
+                            </option>
+                          ))}
                         </select>
                       </Field>
-                      <Field label="发生时间">
-                        <input
-                          aria-label="发生时间"
-                          type="datetime-local"
-                          className={inputClass}
-                          value={clueOccurredAt}
-                          onChange={(event) =>
-                            setClueOccurredAt(event.target.value)
-                          }
-                        />
-                      </Field>
-                      <Field label="地点">
-                        <input
-                          aria-label="地点"
-                          className={inputClass}
-                          value={clueLocation}
-                          disabled={!!clueLocationId}
-                          maxLength={500}
-                          onChange={(event) => {
-                            setClueLocationId("");
-                            setClueCoordinates(null);
-                            setClueLocation(event.target.value);
-                          }}
-                        />
-                      </Field>
-                      <Field label="地点精度">
-                        <select
-                          aria-label="地点精度"
-                          className={inputClass}
-                          value={clueLocationPrecision}
-                          disabled={!!clueLocationId}
-                          onChange={(event) => {
-                            setClueLocationId("");
-                            setClueLocationPrecision(
-                              event.target.value as LocationPrecision | "",
-                            );
-                          }}
-                        >
-                          <option value="">未提供</option>
-                          <option value="exact">精确</option>
-                          <option value="approximate">约略</option>
-                          <option value="unknown">未知</option>
-                        </select>
-                      </Field>
-                      <Field label="受控原始记录引用">
-                        <input
-                          aria-label="受控原始记录引用"
-                          className={inputClass}
-                          value={clueRawReference}
-                          maxLength={500}
-                          onChange={(event) =>
-                            setClueRawReference(event.target.value)
-                          }
-                        />
-                      </Field>
-                      <Field label="下一步动作">
-                        <input
-                          aria-label="下一步动作"
-                          className={inputClass}
-                          value={clueNextAction}
-                          maxLength={500}
-                          onChange={(event) =>
-                            setClueNextAction(event.target.value)
-                          }
-                        />
-                      </Field>
-                      {ownAttachments.length > 0 && (
-                        <Field label="关联本人附件">
-                          <select
-                            aria-label="关联本人附件"
-                            multiple
-                            className={`${inputClass} min-h-24`}
-                            value={linkedAttachmentIds}
-                            onChange={(event) =>
-                              setLinkedAttachmentIds(
-                                Array.from(
-                                  event.target.selectedOptions,
-                                  (option) => option.value,
-                                ),
-                              )
-                            }
-                          >
-                            {ownAttachments.map((item) => (
-                              <option key={item.id} value={item.id}>
-                                {item.original_filename}
-                              </option>
-                            ))}
-                          </select>
-                        </Field>
-                      )}
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        fullWidth
-                        isDisabled={!clue.trim() || isSubmittingClue}
-                      >
-                        {isSubmittingClue ? (
-                          <Spinner size="sm" />
-                        ) : (
-                          <Send size={16} aria-hidden="true" />
-                        )}{" "}
-                        提交线索
-                      </Button>
-                    </div>
-                  </form>
-                )}
-              </section>
-            )}
-
+                    )}
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      fullWidth
+                      isDisabled={!clue.trim() || isSubmittingClue}
+                    >
+                      {isSubmittingClue ? (
+                        <Spinner size="sm" />
+                      ) : (
+                        <Send size={16} aria-hidden="true" />
+                      )}{" "}
+                      提交线索
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </section>
+          )}
         </div>
 
         {canAdd && (
@@ -1267,14 +1413,35 @@ function FamilyCaseProgressView() {
             </div>
           </section>
         )}
-        <section className="family-progress-help family-progress-panel" aria-labelledby="family-progress-help-title">
-          <div className="family-progress-section-heading"><h2 id="family-progress-help-title">需要帮助？</h2><AlertTriangle size={20} aria-hidden="true" /></div>
-          <p>如有人身危险或紧急情况，请立即联系当地警方和专业救援力量。安归不能替代报警或紧急求助。</p>
-          <ul>{progress.safety_and_contact_reminders.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
-          <p className="family-progress-muted">对外分享资料前请先联系案件负责人；请勿自行传播未核实信息。</p>
+        <section
+          className="family-progress-help family-progress-panel"
+          aria-labelledby="family-progress-help-title"
+        >
+          <div className="family-progress-section-heading">
+            <h2 id="family-progress-help-title">需要帮助？</h2>
+            <AlertTriangle size={20} aria-hidden="true" />
+          </div>
+          <p>
+            如有人身危险或紧急情况，请立即联系当地警方和专业救援力量。安归不能替代报警或紧急求助。
+          </p>
+          <ul>
+            {progress.safety_and_contact_reminders.map((item, index) => (
+              <li key={`${index}-${item}`}>{item}</li>
+            ))}
+          </ul>
+          <p className="family-progress-muted">
+            对外分享资料前请先联系案件负责人；请勿自行传播未核实信息。
+          </p>
         </section>
       </div>
-      {canAdd && openSection !== "clue" && openSection !== "profile" && <div className="family-progress-mobile-action"><Button variant="primary" fullWidth onPress={openClueForm}><MessageCirclePlus size={18} aria-hidden="true" />补充线索或资料</Button></div>}
+      {canAdd && openSection !== "clue" && openSection !== "profile" && (
+        <div className="family-progress-mobile-action">
+          <Button variant="primary" fullWidth onPress={openClueForm}>
+            <MessageCirclePlus size={18} aria-hidden="true" />
+            补充线索或资料
+          </Button>
+        </div>
+      )}
       {selectedPreview && (
         <dialog
           ref={previewDialogRef}

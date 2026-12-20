@@ -162,10 +162,13 @@ describe("ClueMapView", () => {
       related_task_id: null,
       updated_at: "2026-11-03T00:00:00Z",
     };
-    vi.mocked(getCaseMapView).mockResolvedValueOnce({ items: [
-      { ...item, id: "clue-a" },
-      { ...item, id: "clue-b", display_name: "模拟后续记录" },
-    ], areas: [] });
+    vi.mocked(getCaseMapView).mockResolvedValueOnce({
+      items: [
+        { ...item, id: "clue-a" },
+        { ...item, id: "clue-b", display_name: "模拟后续记录" },
+      ],
+      areas: [],
+    });
     render(<ClueMapView caseId="fictional-case" token="test-token" />);
     await screen.findByText("模拟后续记录");
     const amap = await vi.mocked(AMapLoader.load).mock.results.at(-1)!.value;

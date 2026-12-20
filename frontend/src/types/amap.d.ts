@@ -108,13 +108,19 @@ export namespace AMap {
   }
 
   class Circle extends Overlay {
-    constructor(options: ShapeStyle & { center: [number, number]; radius: number });
+    constructor(
+      options: ShapeStyle & { center: [number, number]; radius: number },
+    );
   }
 
   class TileLayer {}
   namespace TileLayer {
-    class Satellite extends TileLayer { constructor(); }
-    class RoadNet extends TileLayer { constructor(); }
+    class Satellite extends TileLayer {
+      constructor();
+    }
+    class RoadNet extends TileLayer {
+      constructor();
+    }
   }
 
   // 图标类

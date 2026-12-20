@@ -580,8 +580,12 @@ describe("FamilyIntakeForm", () => {
       />,
     );
 
-    fireEvent.change(await screen.findByRole("textbox", { name: "走失地点" }), { target: { value: "合成 A 区公园" } });
-    fireEvent.change(screen.getByLabelText("最后出现时间"), { target: { value: "2026-11-08T08:00" } });
+    fireEvent.change(await screen.findByRole("textbox", { name: "走失地点" }), {
+      target: { value: "合成 A 区公园" },
+    });
+    fireEvent.change(screen.getByLabelText("最后出现时间"), {
+      target: { value: "2026-11-08T08:00" },
+    });
     fireEvent.change(await screen.findByRole("textbox", { name: /最后出现/ }), {
       target: { value: "外出后没有按时回家" },
     });
@@ -591,7 +595,11 @@ describe("FamilyIntakeForm", () => {
       expect(mocked.submitIntakeAnswer).toHaveBeenCalledWith(
         "family-session",
         "intake-1",
-        expect.objectContaining({ field: "last_seen", answer: "最后出现地点：合成 A 区公园\n最后出现时间：2026-11-08 08:00\n外出后没有按时回家" }),
+        expect.objectContaining({
+          field: "last_seen",
+          answer:
+            "最后出现地点：合成 A 区公园\n最后出现时间：2026-11-08 08:00\n外出后没有按时回家",
+        }),
       ),
     );
     await waitFor(() =>
@@ -1092,9 +1100,7 @@ describe("FamilyIntakeForm", () => {
     );
     expect(mocked.confirmIntakeSession).not.toHaveBeenCalled();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "确认并提交求助" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "确认并提交求助" }));
     await waitFor(() =>
       expect(mocked.confirmIntakeSession).toHaveBeenCalledTimes(1),
     );

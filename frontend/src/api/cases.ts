@@ -37,7 +37,10 @@ export interface CaseLocation {
   location_radius_meters: number | null;
 }
 
-export function listCaseLocations(token: string, caseId: string): Promise<CaseLocation[]> {
+export function listCaseLocations(
+  token: string,
+  caseId: string,
+): Promise<CaseLocation[]> {
   return apiRequest<CaseLocation[]>(`/cases/${caseId}/locations`, {}, token);
 }
 
@@ -692,16 +695,46 @@ export function getCaseMapView(
   return apiRequest<CaseMapView>(`/cases/${caseId}/map-view`, {}, token);
 }
 
-export function createCaseMapArea(token: string, caseId: string, payload: MapAreaPayload) {
-  return apiRequest<CaseMapArea>(`/cases/${caseId}/map-areas`, { method: "POST", body: JSON.stringify(payload) }, token);
+export function createCaseMapArea(
+  token: string,
+  caseId: string,
+  payload: MapAreaPayload,
+) {
+  return apiRequest<CaseMapArea>(
+    `/cases/${caseId}/map-areas`,
+    { method: "POST", body: JSON.stringify(payload) },
+    token,
+  );
 }
 
-export function updateCaseMapArea(token: string, caseId: string, areaId: string, payload: MapAreaPayload & { expected_version: number }) {
-  return apiRequest<CaseMapArea>(`/cases/${caseId}/map-areas/${areaId}`, { method: "PATCH", body: JSON.stringify(payload) }, token);
+export function updateCaseMapArea(
+  token: string,
+  caseId: string,
+  areaId: string,
+  payload: MapAreaPayload & { expected_version: number },
+) {
+  return apiRequest<CaseMapArea>(
+    `/cases/${caseId}/map-areas/${areaId}`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    token,
+  );
 }
 
-export function reviewCaseMapArea(token: string, caseId: string, areaId: string, payload: { expected_version: number; action: "approve" | "return" | "archive"; reason: string }) {
-  return apiRequest<CaseMapArea>(`/cases/${caseId}/map-areas/${areaId}/review`, { method: "PATCH", body: JSON.stringify(payload) }, token);
+export function reviewCaseMapArea(
+  token: string,
+  caseId: string,
+  areaId: string,
+  payload: {
+    expected_version: number;
+    action: "approve" | "return" | "archive";
+    reason: string;
+  },
+) {
+  return apiRequest<CaseMapArea>(
+    `/cases/${caseId}/map-areas/${areaId}/review`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    token,
+  );
 }
 
 export function getCaseSummary(

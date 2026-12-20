@@ -266,27 +266,54 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
   const canCreateCase = user?.account_type === "member";
   const isCommandCaseDetail = mode === "commander" && Boolean(routeCaseId);
 
-  if (!token) return <EmptyState title="请先登录" description="登录后才能查看已授权案件。" />;
+  if (!token)
+    return (
+      <EmptyState title="请先登录" description="登录后才能查看已授权案件。" />
+    );
 
   if (isCommandCaseDetail) {
     return (
       <div id="case-detail-content">
-            {isDetailLoading && detail?.id !== selectedId ? (
-              <LoadingState label="正在加载案件详情" />
-            ) : detailError ? (
-              <ErrorState
-                message={detailError}
-                onRetry={() => selectedId && void loadDetail(selectedId)}
-              />
-            ) : detail && resourceConfiguration ? (
-              detail.access_role === "commander" && token ? <CommandWorkspace
-                key={`${token}:${detail.id}`}
-                detail={detail}
-                token={token}
-                onRefresh={() => void loadDetail(detail.id)}
-                tools={<CaseDetailView mode="tools" detail={detail} resourceConfiguration={resourceConfiguration} pendingCount={pendingCount} onChanged={async (message) => { setNotice(message); await loadDetail(detail.id); await loadCases(detail.id); }} />}
-              /> : <CaseDetailView detail={detail} resourceConfiguration={resourceConfiguration} pendingCount={pendingCount} onChanged={async (message) => { setNotice(message); await loadDetail(detail.id); }} />
-            ) : null}
+        {isDetailLoading && detail?.id !== selectedId ? (
+          <LoadingState label="正在加载案件详情" />
+        ) : detailError ? (
+          <ErrorState
+            message={detailError}
+            onRetry={() => selectedId && void loadDetail(selectedId)}
+          />
+        ) : detail && resourceConfiguration ? (
+          detail.access_role === "commander" && token ? (
+            <CommandWorkspace
+              key={`${token}:${detail.id}`}
+              detail={detail}
+              token={token}
+              onRefresh={() => void loadDetail(detail.id)}
+              tools={
+                <CaseDetailView
+                  mode="tools"
+                  detail={detail}
+                  resourceConfiguration={resourceConfiguration}
+                  pendingCount={pendingCount}
+                  onChanged={async (message) => {
+                    setNotice(message);
+                    await loadDetail(detail.id);
+                    await loadCases(detail.id);
+                  }}
+                />
+              }
+            />
+          ) : (
+            <CaseDetailView
+              detail={detail}
+              resourceConfiguration={resourceConfiguration}
+              pendingCount={pendingCount}
+              onChanged={async (message) => {
+                setNotice(message);
+                await loadDetail(detail.id);
+              }}
+            />
+          )
+        ) : null}
       </div>
     );
   }
@@ -303,7 +330,12 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
           </h1>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="ghost" className="min-h-11" onPress={() => void loadCases()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="min-h-11"
+            onPress={() => void loadCases()}
+          >
             <RefreshCw size={16} />
             刷新
           </Button>
@@ -509,7 +541,12 @@ function CaseDetailView({
   const [nextStatus, setNextStatus] = useState<CaseStatus>(detail.status);
   const [statusReason, setStatusReason] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
-  const [memberCandidate, setMemberCandidate] = useState<{ email: string; display_name: string; caseId: string; role: CaseRole } | null>(null);
+  const [memberCandidate, setMemberCandidate] = useState<{
+    email: string;
+    display_name: string;
+    caseId: string;
+    role: CaseRole;
+  } | null>(null);
   const [chosenMember, setChosenMember] = useState("");
   const [memberRole, setMemberRole] = useState<CaseRole>("volunteer");
   const [busy, setBusy] = useState("");
@@ -893,9 +930,15 @@ function CaseDetailView({
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!token || !memberCandidate || chosenMember !== memberCandidate.email ||
-                    memberEmail.trim().toLowerCase() !== memberCandidate.email ||
-                    selectedMemberRole !== memberCandidate.role || detail.id !== memberCandidate.caseId) return;
+                if (
+                  !token ||
+                  !memberCandidate ||
+                  chosenMember !== memberCandidate.email ||
+                  memberEmail.trim().toLowerCase() !== memberCandidate.email ||
+                  selectedMemberRole !== memberCandidate.role ||
+                  detail.id !== memberCandidate.caseId
+                )
+                  return;
                 void run(
                   "member",
                   () =>
@@ -944,25 +987,53 @@ function CaseDetailView({
                   <option value="commander">指挥</option>
                   {isCommander && <option value="volunteer">志愿者</option>}
                 </select>
-                <Button type="button" size="sm" variant="secondary"
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
                   isDisabled={busy === "member" || !memberEmail.includes("@")}
                   onPress={() => {
                     if (!token) return;
                     setChosenMember("");
                     setMemberCandidate(null);
-                    void run("member", async () => {
-                      const candidate = await findCaseMemberCandidate(token, detail.id, memberEmail.trim(), selectedMemberRole);
-                      setMemberCandidate({ ...candidate, caseId: detail.id, role: selectedMemberRole });
-                    }, "请选择要添加的成员");
-                  }}>查找成员</Button>
-                {memberCandidate && memberCandidate.caseId === detail.id && memberCandidate.role === selectedMemberRole &&
-                    memberCandidate.email === memberEmail.trim().toLowerCase() && (
-                  <select aria-label="选择案件成员" value={chosenMember} onChange={(event) => setChosenMember(event.target.value)}
-                    className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm">
-                    <option value="">选择成员</option>
-                    <option value={memberCandidate.email}>{memberCandidate.display_name} · {memberCandidate.email}</option>
-                  </select>
-                )}
+                    void run(
+                      "member",
+                      async () => {
+                        const candidate = await findCaseMemberCandidate(
+                          token,
+                          detail.id,
+                          memberEmail.trim(),
+                          selectedMemberRole,
+                        );
+                        setMemberCandidate({
+                          ...candidate,
+                          caseId: detail.id,
+                          role: selectedMemberRole,
+                        });
+                      },
+                      "请选择要添加的成员",
+                    );
+                  }}
+                >
+                  查找成员
+                </Button>
+                {memberCandidate &&
+                  memberCandidate.caseId === detail.id &&
+                  memberCandidate.role === selectedMemberRole &&
+                  memberCandidate.email ===
+                    memberEmail.trim().toLowerCase() && (
+                    <select
+                      aria-label="选择案件成员"
+                      value={chosenMember}
+                      onChange={(event) => setChosenMember(event.target.value)}
+                      className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+                    >
+                      <option value="">选择成员</option>
+                      <option value={memberCandidate.email}>
+                        {memberCandidate.display_name} · {memberCandidate.email}
+                      </option>
+                    </select>
+                  )}
                 <Button
                   type="submit"
                   size="sm"
@@ -985,21 +1056,23 @@ function CaseDetailView({
         </div>
       )}
 
-      {mode !== "tools" && <section
-        id="case-map"
-        className="px-5 py-5 sm:px-6 border-b border-slate-200"
-        aria-labelledby="map-title"
-      >
-        <h3
-          id="map-title"
-          className="m-0 mb-4 text-base font-bold text-slate-950"
+      {mode !== "tools" && (
+        <section
+          id="case-map"
+          className="px-5 py-5 sm:px-6 border-b border-slate-200"
+          aria-labelledby="map-title"
         >
-          地图视图
-        </h3>
-        <div className="h-[600px]">
-          <ClueMapView caseId={detail.id} token={token} />
-        </div>
-      </section>}
+          <h3
+            id="map-title"
+            className="m-0 mb-4 text-base font-bold text-slate-950"
+          >
+            地图视图
+          </h3>
+          <div className="h-[600px]">
+            <ClueMapView caseId={detail.id} token={token} />
+          </div>
+        </section>
+      )}
 
       <section
         id="case-clues"
@@ -1437,16 +1510,18 @@ function CaseDetailView({
                       source_type: clueSourceType,
                       raw_record_reference: nullable(clueRawReference),
                       occurred_at: toIsoOrNull(clueOccurredAt),
-                      ...(clueLocationId ? {
-                        location_id: clueLocationId,
-                        location_text: null,
-                      } : {
-                        location_text: location,
-                        location_precision: clueLocationPrecision || null,
-                        location_kind: clueCoordinates ? "point" : null,
-                        longitude: clueCoordinates?.longitude ?? null,
-                        latitude: clueCoordinates?.latitude ?? null,
-                      }),
+                      ...(clueLocationId
+                        ? {
+                            location_id: clueLocationId,
+                            location_text: null,
+                          }
+                        : {
+                            location_text: location,
+                            location_precision: clueLocationPrecision || null,
+                            location_kind: clueCoordinates ? "point" : null,
+                            longitude: clueCoordinates?.longitude ?? null,
+                            latitude: clueCoordinates?.latitude ?? null,
+                          }),
                       next_action: nullable(clueNextAction),
                       attachment_ids: linkedAttachmentIds,
                     }),
@@ -1486,27 +1561,31 @@ function CaseDetailView({
                   onChange={(location) => {
                     setClueLocationId(location?.id ?? "");
                     setClueLocation(location?.location_text ?? "");
-                    setClueLocationPrecision(location?.location_precision ?? "");
+                    setClueLocationPrecision(
+                      location?.location_precision ?? "",
+                    );
                     setClueCoordinates(null);
                   }}
                 />
-                {!clueLocationId && <LocationConfirmationPicker
-                  onConfirm={(location) => {
-                    setClueLocationId("");
-                    setClueLocation(location.address);
-                    setClueLocationPrecision(location.precision);
-                    setClueCoordinates({
-                      longitude: location.longitude,
-                      latitude: location.latitude,
-                    });
-                  }}
-                  onClear={() => {
-                    setClueLocationId("");
-                    setClueLocation("");
-                    setClueLocationPrecision("");
-                    setClueCoordinates(null);
-                  }}
-                />}
+                {!clueLocationId && (
+                  <LocationConfirmationPicker
+                    onConfirm={(location) => {
+                      setClueLocationId("");
+                      setClueLocation(location.address);
+                      setClueLocationPrecision(location.precision);
+                      setClueCoordinates({
+                        longitude: location.longitude,
+                        latitude: location.latitude,
+                      });
+                    }}
+                    onClear={() => {
+                      setClueLocationId("");
+                      setClueLocation("");
+                      setClueLocationPrecision("");
+                      setClueCoordinates(null);
+                    }}
+                  />
+                )}
               </div>
               <div className="space-y-3">
                 <Field label="来源类型">
@@ -2423,13 +2502,15 @@ function TaskBoard({
               ...tasks.map((task) => task.location),
             ]}
             value={draft.location_id ?? ""}
-            onChange={(location) => setDraft({
-              ...draft,
-              location_id: location?.id ?? null,
-              area_text: "",
-              longitude: null,
-              latitude: null,
-            })}
+            onChange={(location) =>
+              setDraft({
+                ...draft,
+                location_id: location?.id ?? null,
+                area_text: "",
+                longitude: null,
+                latitude: null,
+              })
+            }
           />
           <Field label="任务区域" required={!draft.location_id}>
             <Input
@@ -3357,14 +3438,19 @@ function CaseCollaborationPanel({
               <>
                 <p className="mb-0 mt-2 text-xs text-slate-500">
                   生成于 {formatDate(summary.generated_at)} · 来源范围：
-                  {summary.source_scope.map((scope) => ({
-                    confirmed_clues: "已确认线索",
-                    unverified_clues: "待核实线索",
-                    excluded_clues: "已排除线索",
-                    all_case_tasks: "案件全部任务",
-                    own_unverified_clues: "本人提交的待核实线索",
-                    authorized_case_tasks: "获授权的案件任务",
-                  })[scope] ?? "其他授权资料").join("、")}
+                  {summary.source_scope
+                    .map(
+                      (scope) =>
+                        ({
+                          confirmed_clues: "已确认线索",
+                          unverified_clues: "待核实线索",
+                          excluded_clues: "已排除线索",
+                          all_case_tasks: "案件全部任务",
+                          own_unverified_clues: "本人提交的待核实线索",
+                          authorized_case_tasks: "获授权的案件任务",
+                        })[scope] ?? "其他授权资料",
+                    )
+                    .join("、")}
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
@@ -3403,19 +3489,34 @@ function CaseCollaborationPanel({
           <p className="mb-0 mt-1 text-xs leading-5 text-slate-600">
             线索完成人工审核后，系统会依据已授权来源范围自动生成待审核摘要；发布会替代该案件旧的已发布版本。
           </p>
-          {summaryDraft && <Button size="sm" variant="secondary" isDisabled={!token || busy !== ""}
-            onPress={() => void run("summary-regenerate", async () => {
-              if (!token) return;
-              try {
-                const created = await createSummaryDraft(token, detail.id, undefined, updateAiReviewStage);
-                setSummaryDraft(created);
-                setSummaryEdit(created.content);
-                setSummaryVersions((current) => [created, ...current]);
-              } finally {
-                setActiveAiExecution(null);
-                setAiReviewStage(null);
+          {summaryDraft && (
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={!token || busy !== ""}
+              onPress={() =>
+                void run("summary-regenerate", async () => {
+                  if (!token) return;
+                  try {
+                    const created = await createSummaryDraft(
+                      token,
+                      detail.id,
+                      undefined,
+                      updateAiReviewStage,
+                    );
+                    setSummaryDraft(created);
+                    setSummaryEdit(created.content);
+                    setSummaryVersions((current) => [created, ...current]);
+                  } finally {
+                    setActiveAiExecution(null);
+                    setAiReviewStage(null);
+                  }
+                })
               }
-            })}>重新生成中文摘要</Button>}
+            >
+              重新生成中文摘要
+            </Button>
+          )}
           {!summaryDraft ? (
             <p className="mb-0 mt-3 text-sm text-slate-500">
               暂无待审核摘要。审核一条线索后，系统会自动生成。
@@ -3800,8 +3901,13 @@ function ClueDraftReviewCard({
               fullWidth
             />
           </Field>
-          <CaseLocationSelect caseId={caseId} token={token} locations={[]} value={locationId}
-            onChange={(location) => setLocationId(location?.id ?? "")} />
+          <CaseLocationSelect
+            caseId={caseId}
+            token={token}
+            locations={[]}
+            value={locationId}
+            onChange={(location) => setLocationId(location?.id ?? "")}
+          />
           <Field label="地点候选">
             <Input
               value={candidate.location_text ?? ""}
@@ -4140,7 +4246,9 @@ function RelatedCluePicker({
 
 function clueOptionLabel(clue: Clue) {
   const excerpt = clue.content.replace(/\s+/g, " ").slice(0, 80);
-  const location = getClueLocation(clue).location_text ? ` · ${getClueLocation(clue).location_text}` : "";
+  const location = getClueLocation(clue).location_text
+    ? ` · ${getClueLocation(clue).location_text}`
+    : "";
   return `${statusLabels[clue.status] ?? clue.status} · ${formatDate(clue.reported_at) ?? "时间未知"} · ${excerpt}${location}`;
 }
 

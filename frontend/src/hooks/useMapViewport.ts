@@ -10,8 +10,15 @@ export function useMapViewport(map: AMap.Map | null, key: string) {
     const storageKey = `angui:map-viewport:${key}`;
     try {
       const view = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
-      if (Array.isArray(view) && view.length === 3 && view.every(Number.isFinite)
-        && Math.abs(view[0]) <= 180 && Math.abs(view[1]) <= 90 && view[2] >= 3 && view[2] <= 20) {
+      if (
+        Array.isArray(view) &&
+        view.length === 3 &&
+        view.every(Number.isFinite) &&
+        Math.abs(view[0]) <= 180 &&
+        Math.abs(view[1]) <= 90 &&
+        view[2] >= 3 &&
+        view[2] <= 20
+      ) {
         map.setCenter([view[0], view[1]]);
         map.setZoom(view[2]);
         initialized.current = true;
@@ -38,10 +45,13 @@ export function useMapViewport(map: AMap.Map | null, key: string) {
     };
   }, [key, map]);
 
-  return useCallback((overlays: AMap.Overlay[]) => {
-    if (map && overlays.length && !initialized.current) {
-      initialized.current = true;
-      map.setFitView(overlays, true);
-    }
-  }, [map]);
+  return useCallback(
+    (overlays: AMap.Overlay[]) => {
+      if (map && overlays.length && !initialized.current) {
+        initialized.current = true;
+        map.setFitView(overlays, true);
+      }
+    },
+    [map],
+  );
 }

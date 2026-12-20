@@ -19,22 +19,28 @@ vi.mock("../auth/useAuth", () => ({
   useAuth: () => ({ token: mocked.token }),
 }));
 vi.mock("react-router", async (importOriginal) => ({
-  ...await importOriginal<typeof import("react-router")>(),
+  ...(await importOriginal<typeof import("react-router")>()),
   useNavigate: () => mocked.navigate,
 }));
 vi.mock("./FamilyIntakeForm", () => ({
   FamilyIntakeForm: (props: IntakeFormProps) => {
     mocked.form(props);
-    return <div>
-      <input aria-label="模拟表单草稿" defaultValue="" />
-      <button onClick={props.onCancel}>取消建案</button>
-      <p>确认提交前仍需家属二次确认</p>
-    </div>;
+    return (
+      <div>
+        <input aria-label="模拟表单草稿" defaultValue="" />
+        <button onClick={props.onCancel}>取消建案</button>
+        <p>确认提交前仍需家属二次确认</p>
+      </div>
+    );
   },
 }));
 
 function renderPage(path = "/family/intake") {
-  return render(<MemoryRouter initialEntries={[path]}><FamilyIntakePage /></MemoryRouter>);
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <FamilyIntakePage />
+    </MemoryRouter>,
+  );
 }
 
 describe("FamilyIntakePage", () => {
@@ -47,14 +53,20 @@ describe("FamilyIntakePage", () => {
     renderPage();
     expect(mocked.form.mock.lastCall?.[0].initialSessionId).toBeUndefined();
     expect(screen.getByText("确认提交前仍需家属二次确认")).toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: "建案步骤" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "建案步骤" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("main")).not.toBeInTheDocument();
     expect(mocked.navigate).not.toHaveBeenCalled();
   });
 
   it("passes the decoded session_id query parameter to the form", () => {
-    renderPage("/family/intake?session_id=synthetic%2Fsession%20one&other=ignored");
-    expect(mocked.form.mock.lastCall?.[0].initialSessionId).toBe("synthetic/session one");
+    renderPage(
+      "/family/intake?session_id=synthetic%2Fsession%20one&other=ignored",
+    );
+    expect(mocked.form.mock.lastCall?.[0].initialSessionId).toBe(
+      "synthetic/session one",
+    );
   });
 
   it("returns to the family homepage when the form is cancelled", () => {
@@ -77,11 +89,23 @@ describe("FamilyIntakePage", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "模拟表单草稿" }), {
       target: { value: "合成草稿内容" },
     });
-    rerender(<MemoryRouter><FamilyIntakePage /></MemoryRouter>);
-    expect(screen.getByRole("textbox", { name: "模拟表单草稿" })).toHaveValue("合成草稿内容");
+    rerender(
+      <MemoryRouter>
+        <FamilyIntakePage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("textbox", { name: "模拟表单草稿" })).toHaveValue(
+      "合成草稿内容",
+    );
 
     mocked.token = "another-synthetic-family-token";
-    rerender(<MemoryRouter><FamilyIntakePage /></MemoryRouter>);
-    expect(screen.getByRole("textbox", { name: "模拟表单草稿" })).toHaveValue("");
+    rerender(
+      <MemoryRouter>
+        <FamilyIntakePage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("textbox", { name: "模拟表单草稿" })).toHaveValue(
+      "",
+    );
   });
 });

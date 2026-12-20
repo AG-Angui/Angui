@@ -6,12 +6,14 @@ export function getClueLocation(clue: Clue) {
 }
 
 export function getTaskLocationText(task: CaseTask): string {
-  return task.location ? task.location.location_text ?? "" : task.area_text;
+  return task.location ? (task.location.location_text ?? "") : task.area_text;
 }
 export const caseLocationsChanged = "angui:case-locations-changed";
 
 export function notifyCaseLocationsChanged(caseId: string) {
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(caseLocationsChanged, { detail: caseId }));
+    window.dispatchEvent(
+      new CustomEvent(caseLocationsChanged, { detail: caseId }),
+    );
   }
 }

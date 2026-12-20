@@ -22,27 +22,50 @@ describe("existing case location selection", () => {
     [null, null, 30, "未命名地点"],
     [null, 0, 0, "0, 0"],
     ["", 120, 30, "120, 30"],
-  ])("labels locations with text %s and coordinates %s, %s", (text, longitude, latitude, expected) => {
-    render(<CaseLocationSelect
-      locations={[{ ...location, location_text: text, longitude, latitude }]}
-      value=""
-      onChange={vi.fn()}
-    />);
-    expect(screen.getByRole("option", { name: expected })).toHaveValue(location.id);
-  });
+  ])(
+    "labels locations with text %s and coordinates %s, %s",
+    (text, longitude, latitude, expected) => {
+      render(
+        <CaseLocationSelect
+          locations={[
+            { ...location, location_text: text, longitude, latitude },
+          ]}
+          value=""
+          onChange={vi.fn()}
+        />,
+      );
+      expect(screen.getByRole("option", { name: expected })).toHaveValue(
+        location.id,
+      );
+    },
+  );
 
   it("offers one choice for a shared location and switches back to a new location", () => {
     const onChange = vi.fn();
-    render(<CaseLocationSelect locations={[location, null, location]} value="" onChange={onChange} />);
+    render(
+      <CaseLocationSelect
+        locations={[location, null, location]}
+        value=""
+        onChange={onChange}
+      />,
+    );
     expect(screen.getAllByRole("option")).toHaveLength(2);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: location.id } });
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: location.id },
+    });
     expect(onChange).toHaveBeenLastCalledWith(location);
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
 
   it("does not offer a location when none is present in authorized records", () => {
-    render(<CaseLocationSelect locations={[null, undefined]} value="" onChange={vi.fn()} />);
+    render(
+      <CaseLocationSelect
+        locations={[null, undefined]}
+        value=""
+        onChange={vi.fn()}
+      />,
+    );
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 });

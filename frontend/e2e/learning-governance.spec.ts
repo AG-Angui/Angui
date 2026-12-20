@@ -105,14 +105,21 @@ test("learner cannot see a single-choice answer before submitting and receives r
   await useAccount(page, learnerToken, "/learning");
   await page.getByLabel("搜索学习内容").fill(prompt);
   await page.getByRole("button", { name: "搜索", exact: true }).click();
-  await page.getByRole("navigation", { name: "学习分类" }).getByRole("button", { name: "理论题库" }).click();
+  await page
+    .getByRole("navigation", { name: "学习分类" })
+    .getByRole("button", { name: "理论题库" })
+    .click();
   await page.getByRole("button", { name: "开始练习", exact: true }).click();
   await expect(page.getByText(prompt)).toBeVisible();
   await expect(
     page.getByText("解析只有提交完成后才会由服务端返回。"),
   ).toHaveCount(0);
-  await page.getByRole("radio", { name: "已审核培训说明", exact: true }).check();
-  await expect(page.getByText("解析只有提交完成后才会由服务端返回。")).toHaveCount(0);
+  await page
+    .getByRole("radio", { name: "已审核培训说明", exact: true })
+    .check();
+  await expect(
+    page.getByText("解析只有提交完成后才会由服务端返回。"),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "提交答案", exact: true }).click();
   await expect(page.getByText("回答正确。", { exact: false })).toBeVisible();
   await expect(

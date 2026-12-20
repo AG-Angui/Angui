@@ -1,5 +1,13 @@
 import { Button, Input, Spinner } from "@heroui/react";
-import { BookCheck, BookOpen, ChevronRight, FilePlus2, Layers3, Search, X } from "lucide-react";
+import {
+  BookCheck,
+  BookOpen,
+  ChevronRight,
+  FilePlus2,
+  Layers3,
+  Search,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createManagedLearningQuestion,
@@ -61,7 +69,11 @@ function TextareaField({
     <label className={`grid gap-1 text-sm text-slate-700 ${className}`}>
       <span>
         {label}
-        {required && <span aria-hidden="true" className="ml-1 text-rose-600">*</span>}
+        {required && (
+          <span aria-hidden="true" className="ml-1 text-rose-600">
+            *
+          </span>
+        )}
       </span>
       <textarea
         aria-label={label}
@@ -184,9 +196,11 @@ function LifecycleActions({
 
 export function LearningGovernancePage() {
   const { user, token } = useAuth();
-  return token && user?.global_capabilities.includes("admin")
-    ? <GovernanceWorkspace key={`${user.id}:${token}`} />
-    : <ErrorState message="需要管理员权限才能访问学习治理。" />;
+  return token && user?.global_capabilities.includes("admin") ? (
+    <GovernanceWorkspace key={`${user.id}:${token}`} />
+  ) : (
+    <ErrorState message="需要管理员权限才能访问学习治理。" />
+  );
 }
 
 function GovernanceWorkspace() {
@@ -300,8 +314,11 @@ function GovernanceWorkspace() {
   const [resourceStateFilter, setResourceStateFilter] = useState<
     LearningContentLifecycle["state"] | "all"
   >("all");
-  const [selectedQuestion, setSelectedQuestion] = useState<ManagedLearningQuestion | null>(null);
-  const [selectedKnowledge, setSelectedKnowledge] = useState<import("../api/learning").KnowledgeItem | null>(null);
+  const [selectedQuestion, setSelectedQuestion] =
+    useState<ManagedLearningQuestion | null>(null);
+  const [selectedKnowledge, setSelectedKnowledge] = useState<
+    import("../api/learning").KnowledgeItem | null
+  >(null);
   const [questionQuery, setQuestionQuery] = useState("");
   const [selectedResource, setSelectedResource] =
     useState<ManagedLearningResource | null>(null);
@@ -316,9 +333,17 @@ function GovernanceWorkspace() {
         listManagedLearningQuestions(token),
       ]);
       setResources(nextResources);
-      setSelectedResource((current) => current ? nextResources.find((item) => item.id === current.id) ?? null : null);
+      setSelectedResource((current) =>
+        current
+          ? (nextResources.find((item) => item.id === current.id) ?? null)
+          : null,
+      );
       setQuestions(nextQuestions);
-      setSelectedQuestion((current) => current ? nextQuestions.find((item) => item.id === current.id) ?? null : null);
+      setSelectedQuestion((current) =>
+        current
+          ? (nextQuestions.find((item) => item.id === current.id) ?? null)
+          : null,
+      );
       const bases = await listKnowledgeBases(token).catch(() => []);
       setKnowledgeBases(bases);
       if (bases[0]) {
@@ -630,7 +655,8 @@ function GovernanceWorkspace() {
       editor?.querySelector<HTMLInputElement>("input")?.focus();
     });
   };
-  if (isLoading && !loaded) return <LoadingState label="正在加载学习内容治理记录" />;
+  if (isLoading && !loaded)
+    return <LoadingState label="正在加载学习内容治理记录" />;
   if (loadError && !loaded)
     return <ErrorState message={loadError} onRetry={() => void load()} />;
 
@@ -778,19 +804,23 @@ function GovernanceWorkspace() {
       const matchesState =
         resourceStateFilter === "all" ||
         resource.lifecycle.state === resourceStateFilter;
-      const matchesQuery = !normalizedQuery || [
-        resource.title,
-        resource.summary,
-        resource.source_name,
-        resource.resource_type,
-        resourceTypeLabel(resource.resource_type),
-        transitionLabel(resource.lifecycle.state),
-      ].some((value) => value.toLocaleLowerCase().includes(normalizedQuery));
+      const matchesQuery =
+        !normalizedQuery ||
+        [
+          resource.title,
+          resource.summary,
+          resource.source_name,
+          resource.resource_type,
+          resourceTypeLabel(resource.resource_type),
+          transitionLabel(resource.lifecycle.state),
+        ].some((value) => value.toLocaleLowerCase().includes(normalizedQuery));
       return matchesState && matchesQuery;
     });
   })();
   const visibleQuestions = questions.filter((question) =>
-    question.prompt.toLocaleLowerCase().includes(questionQuery.trim().toLocaleLowerCase()),
+    question.prompt
+      .toLocaleLowerCase()
+      .includes(questionQuery.trim().toLocaleLowerCase()),
   );
   const knowledgeStats = knowledgeOverview
     ? [
@@ -812,18 +842,64 @@ function GovernanceWorkspace() {
   return (
     <div className="governance-page">
       <header className="governance-heading">
-        <div><p className="governance-eyebrow">内容管理工作台</p><h1>学习治理</h1><p>管理学习资料、来源与版本，按独立脱敏、审核和发布流程治理内容。</p></div>
-        <Button variant="secondary" isDisabled={Boolean(busyId) || isLoading} onPress={() => void load()}>刷新记录</Button>
+        <div>
+          <p className="governance-eyebrow">内容管理工作台</p>
+          <h1>学习治理</h1>
+          <p>管理学习资料、来源与版本，按独立脱敏、审核和发布流程治理内容。</p>
+        </div>
+        <Button
+          variant="secondary"
+          isDisabled={Boolean(busyId) || isLoading}
+          onPress={() => void load()}
+        >
+          刷新记录
+        </Button>
       </header>
-      {knowledgeStats.length > 0 && <section className="governance-overview" aria-label="知识库治理概览">
-        {knowledgeStats.map(([label, value, description]) => <div key={label}><span className="governance-stat-icon"><BookOpen size={20} aria-hidden="true" /></span><div><span>{label}</span><strong>{value}</strong><small>{description}</small></div></div>)}
-        <p>统计口径：知识库接口返回的条目统计，不包含独立资源和题库；草稿与已撤回数量不代表待审核或待维护任务。</p>
-      </section>}
+      {knowledgeStats.length > 0 && (
+        <section className="governance-overview" aria-label="知识库治理概览">
+          {knowledgeStats.map(([label, value, description]) => (
+            <div key={label}>
+              <span className="governance-stat-icon">
+                <BookOpen size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <span>{label}</span>
+                <strong>{value}</strong>
+                <small>{description}</small>
+              </div>
+            </div>
+          ))}
+          <p>
+            统计口径：知识库接口返回的条目统计，不包含独立资源和题库；草稿与已撤回数量不代表待审核或待维护任务。
+          </p>
+        </section>
+      )}
       <nav className="governance-tabs" aria-label="治理内容导航">
-        {governanceTabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-pressed={governanceView === id} onClick={() => setGovernanceView(id)}><Icon size={18} aria-hidden="true" />{label}</button>)}
+        {governanceTabs.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={governanceView === id}
+            onClick={() => setGovernanceView(id)}
+          >
+            <Icon size={18} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
       </nav>
-      {loadError && <p className="governance-feedback" role="alert">{loadError}<Button variant="secondary" onPress={() => void load()}>重试</Button></p>}
-      {operationError && !selectedResource && !selectedQuestion && <p className="governance-feedback" role="alert">{operationError}</p>}
+      {loadError && (
+        <p className="governance-feedback" role="alert">
+          {loadError}
+          <Button variant="secondary" onPress={() => void load()}>
+            重试
+          </Button>
+        </p>
+      )}
+      {operationError && !selectedResource && !selectedQuestion && (
+        <p className="governance-feedback" role="alert">
+          {operationError}
+        </p>
+      )}
       <section
         className="mb-7 border-y border-slate-200 bg-white"
         hidden={governanceView !== "all" && governanceView !== "knowledge"}
@@ -837,41 +913,48 @@ function GovernanceWorkspace() {
             资料库管理
           </h2>
         </header>
-        <details className="governance-editor"><summary>新建资料库</summary><form
-          className="grid gap-3 border-b border-slate-100 p-5 lg:grid-cols-3"
-          onSubmit={createBase}
-        >
-          <label className="grid gap-1 text-sm text-slate-700">
-            资料库名称
-            <Input
-              aria-label="资料库名称"
-              value={knowledgeBaseName}
-              onChange={(event) => setKnowledgeBaseName(event.target.value)}
-              required
-            />
-          </label>
-          <label className="grid gap-1 text-sm text-slate-700 lg:col-span-2">
-            说明
-            <Input
-              aria-label="说明"
-              value={knowledgeBaseDescription}
-              onChange={(event) =>
-                setKnowledgeBaseDescription(event.target.value)
-              }
-            />
-          </label>
-          <div className="lg:col-span-3">
-            <Button type="submit" isDisabled={busyId === "knowledge-base"}>
-              {busyId === "knowledge-base" ? (
-                <Spinner size="sm" />
-              ) : (
-                "新建资料库"
-              )}
-            </Button>
-          </div>
-        </form></details>
+        <details className="governance-editor">
+          <summary>新建资料库</summary>
+          <form
+            className="grid gap-3 border-b border-slate-100 p-5 lg:grid-cols-3"
+            onSubmit={createBase}
+          >
+            <label className="grid gap-1 text-sm text-slate-700">
+              资料库名称
+              <Input
+                aria-label="资料库名称"
+                value={knowledgeBaseName}
+                onChange={(event) => setKnowledgeBaseName(event.target.value)}
+                required
+              />
+            </label>
+            <label className="grid gap-1 text-sm text-slate-700 lg:col-span-2">
+              说明
+              <Input
+                aria-label="说明"
+                value={knowledgeBaseDescription}
+                onChange={(event) =>
+                  setKnowledgeBaseDescription(event.target.value)
+                }
+              />
+            </label>
+            <div className="lg:col-span-3">
+              <Button type="submit" isDisabled={busyId === "knowledge-base"}>
+                {busyId === "knowledge-base" ? (
+                  <Spinner size="sm" />
+                ) : (
+                  "新建资料库"
+                )}
+              </Button>
+            </div>
+          </form>
+        </details>
         <div className="divide-y divide-slate-100">
-          {knowledgeBases.length === 0 && <p className="governance-empty">暂无资料库，可通过新建资料库开始录入。</p>}
+          {knowledgeBases.length === 0 && (
+            <p className="governance-empty">
+              暂无资料库，可通过新建资料库开始录入。
+            </p>
+          )}
           {knowledgeBases.map((base) => (
             <article
               key={base.id}
@@ -932,129 +1015,162 @@ function GovernanceWorkspace() {
         )}
         {knowledgeItemBaseId && (
           <div className="border-t border-slate-200 p-5">
-
             {knowledgeSaveNotice && <p role="status">{knowledgeSaveNotice}</p>}
-            <details id="knowledge-editor" className="governance-editor" open={editingKnowledgeItemId ? true : undefined}><summary>{editingKnowledgeItemId ? "编辑知识条目" : "新增知识条目"}</summary><form
-              className="mt-3 grid gap-3 lg:grid-cols-2"
-              onSubmit={createItem}
+            <details
+              id="knowledge-editor"
+              className="governance-editor"
+              open={editingKnowledgeItemId ? true : undefined}
             >
-              <label className="governance-field">知识条目标题<Input
-                aria-label="知识条目标题"
-                placeholder="标题"
-                value={knowledgeItemForm.title}
-                onChange={(event) =>
-                  setKnowledgeItemForm({
-                    ...knowledgeItemForm,
-                    title: event.target.value,
-                  })
-                }
-                required
-              /></label>
-              <label className="governance-field">来源名称<Input
-                aria-label="来源名称"
-                placeholder="来源名称"
-                value={knowledgeItemForm.source_name}
-                onChange={(event) =>
-                  setKnowledgeItemForm({
-                    ...knowledgeItemForm,
-                    source_name: event.target.value,
-                  })
-                }
-                required
-              /></label>
-              <label className="governance-field">分类<Input
-                aria-label="分类"
-                placeholder="分类"
-                value={knowledgeItemForm.category}
-                onChange={(event) =>
-                  setKnowledgeItemForm({
-                    ...knowledgeItemForm,
-                    category: event.target.value,
-                  })
-                }
-              /></label>
-              <label className="governance-field">关键词<Input
-                aria-label="关键词"
-                placeholder="关键词，逗号分隔"
-                value={knowledgeItemForm.keywords}
-                onChange={(event) =>
-                  setKnowledgeItemForm({
-                    ...knowledgeItemForm,
-                    keywords: event.target.value,
-                  })
-                }
-              /></label>
-              <label className="governance-field">摘要<Input
-                className="lg:col-span-2"
-                aria-label="摘要"
-                placeholder="摘要"
-                value={knowledgeItemForm.summary}
-                onChange={(event) =>
-                  setKnowledgeItemForm({
-                    ...knowledgeItemForm,
-                    summary: event.target.value,
-                  })
-                }
-              /></label>
-              <label className="governance-field governance-body">正文<textarea
-                aria-label="正文"
-                className="min-h-28 rounded-md border border-slate-300 px-3 py-2 text-sm lg:col-span-2"
-                placeholder="正文"
-                value={knowledgeItemForm.content}
-                onChange={(event) =>
-                  setKnowledgeItemForm({
-                    ...knowledgeItemForm,
-                    content: event.target.value,
-                  })
-                }
-                required
-              /></label>
-              <label className="governance-field">来源链接<Input
-                aria-label="来源链接"
-                placeholder="HTTPS 来源链接"
-                value={knowledgeItemForm.source_url}
-                onChange={(event) =>
-                  setKnowledgeItemForm({
-                    ...knowledgeItemForm,
-                    source_url: event.target.value,
-                  })
-                }
-              /></label>
-              {knowledgeSaveError && <p role="alert" className="governance-feedback lg:col-span-2">{knowledgeSaveError}</p>}
-              <div className="flex gap-2 lg:col-span-2">
-                <Button type="submit" isDisabled={Boolean(busyId)}>
-                  {busyId === "knowledge-item" ? (
-                    <Spinner size="sm" />
-                  ) : editingKnowledgeItemId ? (
-                    "保存草稿修改"
-                  ) : (
-                    "保存知识条目"
-                  )}
-                </Button>
-                {editingKnowledgeItemId && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    isDisabled={Boolean(busyId)}
-                    onPress={() => {
-                      setKnowledgeSaveError("");
-                      setEditingKnowledgeItemId(null);
+              <summary>
+                {editingKnowledgeItemId ? "编辑知识条目" : "新增知识条目"}
+              </summary>
+              <form
+                className="mt-3 grid gap-3 lg:grid-cols-2"
+                onSubmit={createItem}
+              >
+                <label className="governance-field">
+                  知识条目标题
+                  <Input
+                    aria-label="知识条目标题"
+                    placeholder="标题"
+                    value={knowledgeItemForm.title}
+                    onChange={(event) =>
                       setKnowledgeItemForm({
-                        title: "",
-                        summary: "",
-                        content: "",
-                        category: "",
-                        keywords: "",
-                        source_name: "",
-                        source_url: "",
-                      });
-                    }}
-                  >
-                    取消编辑
-                  </Button>
+                        ...knowledgeItemForm,
+                        title: event.target.value,
+                      })
+                    }
+                    required
+                  />
+                </label>
+                <label className="governance-field">
+                  来源名称
+                  <Input
+                    aria-label="来源名称"
+                    placeholder="来源名称"
+                    value={knowledgeItemForm.source_name}
+                    onChange={(event) =>
+                      setKnowledgeItemForm({
+                        ...knowledgeItemForm,
+                        source_name: event.target.value,
+                      })
+                    }
+                    required
+                  />
+                </label>
+                <label className="governance-field">
+                  分类
+                  <Input
+                    aria-label="分类"
+                    placeholder="分类"
+                    value={knowledgeItemForm.category}
+                    onChange={(event) =>
+                      setKnowledgeItemForm({
+                        ...knowledgeItemForm,
+                        category: event.target.value,
+                      })
+                    }
+                  />
+                </label>
+                <label className="governance-field">
+                  关键词
+                  <Input
+                    aria-label="关键词"
+                    placeholder="关键词，逗号分隔"
+                    value={knowledgeItemForm.keywords}
+                    onChange={(event) =>
+                      setKnowledgeItemForm({
+                        ...knowledgeItemForm,
+                        keywords: event.target.value,
+                      })
+                    }
+                  />
+                </label>
+                <label className="governance-field">
+                  摘要
+                  <Input
+                    className="lg:col-span-2"
+                    aria-label="摘要"
+                    placeholder="摘要"
+                    value={knowledgeItemForm.summary}
+                    onChange={(event) =>
+                      setKnowledgeItemForm({
+                        ...knowledgeItemForm,
+                        summary: event.target.value,
+                      })
+                    }
+                  />
+                </label>
+                <label className="governance-field governance-body">
+                  正文
+                  <textarea
+                    aria-label="正文"
+                    className="min-h-28 rounded-md border border-slate-300 px-3 py-2 text-sm lg:col-span-2"
+                    placeholder="正文"
+                    value={knowledgeItemForm.content}
+                    onChange={(event) =>
+                      setKnowledgeItemForm({
+                        ...knowledgeItemForm,
+                        content: event.target.value,
+                      })
+                    }
+                    required
+                  />
+                </label>
+                <label className="governance-field">
+                  来源链接
+                  <Input
+                    aria-label="来源链接"
+                    placeholder="HTTPS 来源链接"
+                    value={knowledgeItemForm.source_url}
+                    onChange={(event) =>
+                      setKnowledgeItemForm({
+                        ...knowledgeItemForm,
+                        source_url: event.target.value,
+                      })
+                    }
+                  />
+                </label>
+                {knowledgeSaveError && (
+                  <p role="alert" className="governance-feedback lg:col-span-2">
+                    {knowledgeSaveError}
+                  </p>
                 )}
-              </div>
-            </form></details>
+                <div className="flex gap-2 lg:col-span-2">
+                  <Button type="submit" isDisabled={Boolean(busyId)}>
+                    {busyId === "knowledge-item" ? (
+                      <Spinner size="sm" />
+                    ) : editingKnowledgeItemId ? (
+                      "保存草稿修改"
+                    ) : (
+                      "保存知识条目"
+                    )}
+                  </Button>
+                  {editingKnowledgeItemId && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      isDisabled={Boolean(busyId)}
+                      onPress={() => {
+                        setKnowledgeSaveError("");
+                        setEditingKnowledgeItemId(null);
+                        setKnowledgeItemForm({
+                          title: "",
+                          summary: "",
+                          content: "",
+                          category: "",
+                          keywords: "",
+                          source_name: "",
+                          source_url: "",
+                        });
+                      }}
+                    >
+                      取消编辑
+                    </Button>
+                  )}
+                </div>
+              </form>
+            </details>
             <section
               className="mt-5 border-y border-slate-200 bg-slate-50 p-4"
               aria-labelledby="knowledge-term-title"
@@ -1144,118 +1260,135 @@ function GovernanceWorkspace() {
                 refresh={knowledgeRefresh}
                 onItems={setKnowledgeItems}
                 renderActions={(item) => (
-                  <div><button type="button" className="governance-link" onClick={() => setSelectedKnowledge(item)}>查看详情</button><details><summary>条目操作</summary><div className="flex flex-col items-start gap-2 text-xs">
-                    {item.status === "draft" && (
-                      <button
-                        type="button"
-                        className="underline"
-                        onClick={() => editKnowledgeItem(item)}
-                      >
-                        编辑条目
-                      </button>
-                    )}
-                    {item.status === "published" && (
-                      <button
-                        type="button"
-                        className="underline"
-                        onClick={() => {
-                          void previewKnowledgeItemForLearner(
-                            token,
-                            item.knowledge_item_id,
-                          )
-                            .then(setLearnerPreview)
-                            .catch((cause) =>
-                              setOperationError(errorMessage(cause)),
-                            );
-                        }}
-                      >
-                        查看学习端展示
-                      </button>
-                    )}
-                    {item.images.map((image) => (
-                      <button
-                        type="button"
-                        key={image.id}
-                        className="underline"
-                        onClick={() =>
-                          openKnowledgeImage(item.knowledge_item_id, image.id)
-                        }
-                      >
-                        {knowledgeImageUrls[image.id]
-                          ? "打开图片"
-                          : knowledgeImageStates[image.id] === "failed"
-                            ? "重试加载图片"
-                            : "查看图片"}
-                      </button>
-                    ))}
-                    {item.images.map(
-                      (image) =>
-                        knowledgeImageUrls[image.id] && (
-                          <a
-                            key={image.id}
-                            href={knowledgeImageUrls[image.id]}
-                            target="_blank"
-                            rel="noreferrer"
+                  <div>
+                    <button
+                      type="button"
+                      className="governance-link"
+                      onClick={() => setSelectedKnowledge(item)}
+                    >
+                      查看详情
+                    </button>
+                    <details>
+                      <summary>条目操作</summary>
+                      <div className="flex flex-col items-start gap-2 text-xs">
+                        {item.status === "draft" && (
+                          <button
+                            type="button"
                             className="underline"
+                            onClick={() => editKnowledgeItem(item)}
                           >
-                            查看已加载图片
-                          </a>
-                        ),
-                    )}
-                    {item.status === "draft" && (
-                      <label className="cursor-pointer rounded border px-2 py-1">
-                        上传图片
-                        <input
-                          className="sr-only"
-                          type="file"
-                          accept="image/*"
-                          disabled={busyId === item.knowledge_item_id}
-                          onChange={(event) => {
-                            const file = event.currentTarget.files?.[0];
-                            event.currentTarget.value = "";
-                            if (file)
-                              uploadItemImages(item.knowledge_item_id, [file]);
-                          }}
-                        />
-                      </label>
-                    )}
-                    {item.status === "draft" && (
-                      <label className="cursor-pointer rounded border px-2 py-1">
-                        上传 PDF 附件
-                        <input
-                          className="sr-only"
-                          type="file"
-                          accept="application/pdf,.pdf"
-                          disabled={busyId === item.knowledge_item_id}
-                          onChange={(event) => {
-                            const file = event.currentTarget.files?.[0];
-                            event.currentTarget.value = "";
-                            if (file)
-                              uploadItemAttachment(
+                            编辑条目
+                          </button>
+                        )}
+                        {item.status === "published" && (
+                          <button
+                            type="button"
+                            className="underline"
+                            onClick={() => {
+                              void previewKnowledgeItemForLearner(
+                                token,
                                 item.knowledge_item_id,
-                                file,
-                              );
-                          }}
-                        />
-                      </label>
-                    )}
-                    {(item.attachments ?? []).map((attachment) => (
-                      <button
-                        type="button"
-                        key={attachment.id}
-                        className="underline"
-                        onClick={() =>
-                          openItemAttachment(
-                            item.knowledge_item_id,
-                            attachment.id,
-                            attachment.file_name,
-                          )
-                        }
-                      >
-                        {attachment.file_name}
-                      </button>
-                    ))}
-                  </div></details></div>
+                              )
+                                .then(setLearnerPreview)
+                                .catch((cause) =>
+                                  setOperationError(errorMessage(cause)),
+                                );
+                            }}
+                          >
+                            查看学习端展示
+                          </button>
+                        )}
+                        {item.images.map((image) => (
+                          <button
+                            type="button"
+                            key={image.id}
+                            className="underline"
+                            onClick={() =>
+                              openKnowledgeImage(
+                                item.knowledge_item_id,
+                                image.id,
+                              )
+                            }
+                          >
+                            {knowledgeImageUrls[image.id]
+                              ? "打开图片"
+                              : knowledgeImageStates[image.id] === "failed"
+                                ? "重试加载图片"
+                                : "查看图片"}
+                          </button>
+                        ))}
+                        {item.images.map(
+                          (image) =>
+                            knowledgeImageUrls[image.id] && (
+                              <a
+                                key={image.id}
+                                href={knowledgeImageUrls[image.id]}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="underline"
+                              >
+                                查看已加载图片
+                              </a>
+                            ),
+                        )}
+                        {item.status === "draft" && (
+                          <label className="cursor-pointer rounded border px-2 py-1">
+                            上传图片
+                            <input
+                              className="sr-only"
+                              type="file"
+                              accept="image/*"
+                              disabled={busyId === item.knowledge_item_id}
+                              onChange={(event) => {
+                                const file = event.currentTarget.files?.[0];
+                                event.currentTarget.value = "";
+                                if (file)
+                                  uploadItemImages(item.knowledge_item_id, [
+                                    file,
+                                  ]);
+                              }}
+                            />
+                          </label>
+                        )}
+                        {item.status === "draft" && (
+                          <label className="cursor-pointer rounded border px-2 py-1">
+                            上传 PDF 附件
+                            <input
+                              className="sr-only"
+                              type="file"
+                              accept="application/pdf,.pdf"
+                              disabled={busyId === item.knowledge_item_id}
+                              onChange={(event) => {
+                                const file = event.currentTarget.files?.[0];
+                                event.currentTarget.value = "";
+                                if (file)
+                                  uploadItemAttachment(
+                                    item.knowledge_item_id,
+                                    file,
+                                  );
+                              }}
+                            />
+                          </label>
+                        )}
+                        {(item.attachments ?? []).map((attachment) => (
+                          <button
+                            type="button"
+                            key={attachment.id}
+                            className="underline"
+                            onClick={() =>
+                              openItemAttachment(
+                                item.knowledge_item_id,
+                                attachment.id,
+                                attachment.file_name,
+                              )
+                            }
+                          >
+                            {attachment.file_name}
+                          </button>
+                        ))}
+                      </div>
+                    </details>
+                  </div>
                 )}
               />
             )}
@@ -1274,64 +1407,71 @@ function GovernanceWorkspace() {
           />
         )}
       </section>
-      {learnerPreview && <GovernanceDrawer title={learnerPreview.title} onClose={() => setLearnerPreview(null)}>            <p className="mt-2 text-slate-600">{learnerPreview.summary}</p>
-            <p className="mt-3 text-xs text-slate-500">
-              {learnerPreview.category} · {learnerPreview.keywords.join("、")}
-            </p>
-            <div className="mt-4 whitespace-pre-wrap leading-7">
-              {learnerPreview.content}
-            </div>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {learnerPreview.images.map((image) =>
-                knowledgeImageUrls[image.id] ? (
-                  <img
-                    key={image.id}
-                    src={knowledgeImageUrls[image.id]}
-                    alt={`${learnerPreview.title} 附图`}
-                    className="max-h-56 max-w-full rounded-sm object-contain"
-                  />
-                ) : (
+      {learnerPreview && (
+        <GovernanceDrawer
+          title={learnerPreview.title}
+          onClose={() => setLearnerPreview(null)}
+        >
+          {" "}
+          <p className="mt-2 text-slate-600">{learnerPreview.summary}</p>
+          <p className="mt-3 text-xs text-slate-500">
+            {learnerPreview.category} · {learnerPreview.keywords.join("、")}
+          </p>
+          <div className="mt-4 whitespace-pre-wrap leading-7">
+            {learnerPreview.content}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {learnerPreview.images.map((image) =>
+              knowledgeImageUrls[image.id] ? (
+                <img
+                  key={image.id}
+                  src={knowledgeImageUrls[image.id]}
+                  alt={`${learnerPreview.title} 附图`}
+                  className="max-h-56 max-w-full rounded-sm object-contain"
+                />
+              ) : (
+                <Button
+                  key={image.id}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() =>
+                    openKnowledgeImage(
+                      learnerPreview.knowledge_item_id,
+                      image.id,
+                    )
+                  }
+                >
+                  加载附图
+                </Button>
+              ),
+            )}
+          </div>
+          <p className="mt-4 text-xs text-slate-500">
+            来源：{learnerPreview.source_name} · v{learnerPreview.version}
+          </p>
+          {learnerPreview.attachments.length > 0 && (
+            <ul className="mt-3 space-y-1">
+              {learnerPreview.attachments.map((attachment) => (
+                <li key={attachment.id}>
                   <Button
-                    key={image.id}
                     size="sm"
                     variant="secondary"
                     onPress={() =>
-                      openKnowledgeImage(
+                      openItemAttachment(
                         learnerPreview.knowledge_item_id,
-                        image.id,
+                        attachment.id,
+                        attachment.file_name,
                       )
                     }
                   >
-                    加载附图
+                    下载 {attachment.file_name}
                   </Button>
-                ),
-              )}
-            </div>
-            <p className="mt-4 text-xs text-slate-500">
-              来源：{learnerPreview.source_name} · v{learnerPreview.version}
-            </p>
-            {learnerPreview.attachments.length > 0 && (
-              <ul className="mt-3 space-y-1">
-                {learnerPreview.attachments.map((attachment) => (
-                  <li key={attachment.id}>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onPress={() =>
-                        openItemAttachment(
-                          learnerPreview.knowledge_item_id,
-                          attachment.id,
-                          attachment.file_name,
-                        )
-                      }
-                    >
-                      下载 {attachment.file_name}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-</GovernanceDrawer>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </GovernanceDrawer>
+      )}
       <section
         className="mb-7 border-y border-slate-200 bg-white"
         hidden={governanceView !== "all" && governanceView !== "categories"}
@@ -1364,7 +1504,8 @@ function GovernanceWorkspace() {
                     状态：{category.status}
                   </p>
                 </div>
-                {category.status === "pending" || category.status === "enabled" ? (
+                {category.status === "pending" ||
+                category.status === "enabled" ? (
                   <div className="grid gap-2 sm:min-w-80">
                     <label className="grid gap-1 text-xs text-slate-600">
                       分类操作理由
@@ -1386,22 +1527,45 @@ function GovernanceWorkspace() {
                       />
                     </label>
                     <div className="flex gap-2">
-                      {category.status === "enabled" ? <Button variant="danger" isDisabled={Boolean(busyId)} onPress={() => { if (window.confirm(`确认停用分类“${category.name}”？`)) actOnCategory(category, "disable"); }}>停用</Button> : <>
-                      <Button
-                        size="sm"
-                        isDisabled={busyId === category.id}
-                        onPress={() => actOnCategory(category, "enable")}
-                      >
-                        启用
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        isDisabled={busyId === category.id}
-                        onPress={() => { if (window.confirm(`确认驳回分类“${category.name}”？`)) actOnCategory(category, "reject"); }}
-                      >
-                        驳回
-                      </Button></>}
+                      {category.status === "enabled" ? (
+                        <Button
+                          variant="danger"
+                          isDisabled={Boolean(busyId)}
+                          onPress={() => {
+                            if (
+                              window.confirm(`确认停用分类“${category.name}”？`)
+                            )
+                              actOnCategory(category, "disable");
+                          }}
+                        >
+                          停用
+                        </Button>
+                      ) : (
+                        <>
+                          <Button
+                            size="sm"
+                            isDisabled={busyId === category.id}
+                            onPress={() => actOnCategory(category, "enable")}
+                          >
+                            启用
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            isDisabled={busyId === category.id}
+                            onPress={() => {
+                              if (
+                                window.confirm(
+                                  `确认驳回分类“${category.name}”？`,
+                                )
+                              )
+                                actOnCategory(category, "reject");
+                            }}
+                          >
+                            驳回
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                 ) : null}
@@ -1411,25 +1575,165 @@ function GovernanceWorkspace() {
         </div>
       </section>
 
-      <section className="governance-records" hidden={governanceView !== "all" && governanceView !== "resources"} aria-labelledby="resource-records-title">
-        <header><h2 id="resource-records-title">资源治理记录</h2><p>查看来源与版本，再进入详情执行已有治理操作。</p></header>
+      <section
+        className="governance-records"
+        hidden={governanceView !== "all" && governanceView !== "resources"}
+        aria-labelledby="resource-records-title"
+      >
+        <header>
+          <h2 id="resource-records-title">资源治理记录</h2>
+          <p>查看来源与版本，再进入详情执行已有治理操作。</p>
+        </header>
         <div className="governance-toolbar">
-          <label>治理状态<select value={resourceStateFilter} onChange={(event) => setResourceStateFilter(event.target.value as typeof resourceStateFilter)}><option value="all">全部状态</option>{(["submitted", "deidentified", "reviewed", "published", "withdrawn", "unmanaged"] as const).map((state) => <option key={state} value={state}>{transitionLabel(state)}</option>)}</select></label>
-          <label className="governance-search">搜索资源<span><Search size={16} aria-hidden="true" /><input type="search" value={resourceQuery} onChange={(event) => setResourceQuery(event.target.value)} placeholder="标题、来源或状态" /></span></label>
+          <label>
+            治理状态
+            <select
+              value={resourceStateFilter}
+              onChange={(event) =>
+                setResourceStateFilter(
+                  event.target.value as typeof resourceStateFilter,
+                )
+              }
+            >
+              <option value="all">全部状态</option>
+              {(
+                [
+                  "submitted",
+                  "deidentified",
+                  "reviewed",
+                  "published",
+                  "withdrawn",
+                  "unmanaged",
+                ] as const
+              ).map((state) => (
+                <option key={state} value={state}>
+                  {transitionLabel(state)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="governance-search">
+            搜索资源
+            <span>
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                value={resourceQuery}
+                onChange={(event) => setResourceQuery(event.target.value)}
+                placeholder="标题、来源或状态"
+              />
+            </span>
+          </label>
         </div>
-        <div className="governance-table-wrap"><table className="governance-table"><caption className="sr-only">学习资源治理列表</caption><colgroup>{[32,11,17,7,11,13,9].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup><thead><tr>{["资源标题", "类型", "来源", "版本", "状态", "最近治理时间", "操作"].map((title) => <th scope="col" key={title}>{title}</th>)}</tr></thead><tbody>
-          {visibleResources.map((resource) => <tr key={resource.id}><td>{resource.title}</td><td>{resourceTypeLabel(resource.resource_type)}</td><td>{resource.source_name}</td><td>v{resource.version}</td><td><span className="governance-status">{transitionLabel(resource.lifecycle.state)}</span></td><td>{resourceTime(resource)}</td><td><button className="governance-link" onClick={() => setSelectedResource(resource)} aria-label={`查看详情：${resource.title}`}>详情</button></td></tr>)}
-        </tbody></table></div>
-        <div className="governance-mobile-records">{visibleResources.map((resource) => <article key={resource.id}><header><h3>{resource.title}</h3><span className="governance-status">{transitionLabel(resource.lifecycle.state)}</span></header><dl><dt>资源类型</dt><dd>{resourceTypeLabel(resource.resource_type)}</dd><dt>来源</dt><dd>{resource.source_name}</dd><dt>版本</dt><dd>v{resource.version}</dd><dt>最近治理</dt><dd>{resourceTime(resource)}</dd></dl><button className="governance-link" onClick={() => setSelectedResource(resource)} aria-label={`查看详情：${resource.title}`}>查看详情<ChevronRight size={16} aria-hidden="true" /></button></article>)}</div>
-        {visibleResources.length === 0 && <p className="governance-empty">{resources.length ? "没有符合筛选条件的资源。调整状态或清空搜索后重试。" : "暂无资源记录，可通过新增学习资源提交首版。"}</p>}
-        <footer>匹配 {visibleResources.length} 条 / 已加载 {resources.length} 条 · 当前接口一次返回列表，未提供服务端分页。</footer>
+        <div className="governance-table-wrap">
+          <table className="governance-table">
+            <caption className="sr-only">学习资源治理列表</caption>
+            <colgroup>
+              {[32, 11, 17, 7, 11, 13, 9].map((width, index) => (
+                <col key={index} style={{ width: `${width}%` }} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr>
+                {[
+                  "资源标题",
+                  "类型",
+                  "来源",
+                  "版本",
+                  "状态",
+                  "最近治理时间",
+                  "操作",
+                ].map((title) => (
+                  <th scope="col" key={title}>
+                    {title}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visibleResources.map((resource) => (
+                <tr key={resource.id}>
+                  <td>{resource.title}</td>
+                  <td>{resourceTypeLabel(resource.resource_type)}</td>
+                  <td>{resource.source_name}</td>
+                  <td>v{resource.version}</td>
+                  <td>
+                    <span className="governance-status">
+                      {transitionLabel(resource.lifecycle.state)}
+                    </span>
+                  </td>
+                  <td>{resourceTime(resource)}</td>
+                  <td>
+                    <button
+                      className="governance-link"
+                      onClick={() => setSelectedResource(resource)}
+                      aria-label={`查看详情：${resource.title}`}
+                    >
+                      详情
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="governance-mobile-records">
+          {visibleResources.map((resource) => (
+            <article key={resource.id}>
+              <header>
+                <h3>{resource.title}</h3>
+                <span className="governance-status">
+                  {transitionLabel(resource.lifecycle.state)}
+                </span>
+              </header>
+              <dl>
+                <dt>资源类型</dt>
+                <dd>{resourceTypeLabel(resource.resource_type)}</dd>
+                <dt>来源</dt>
+                <dd>{resource.source_name}</dd>
+                <dt>版本</dt>
+                <dd>v{resource.version}</dd>
+                <dt>最近治理</dt>
+                <dd>{resourceTime(resource)}</dd>
+              </dl>
+              <button
+                className="governance-link"
+                onClick={() => setSelectedResource(resource)}
+                aria-label={`查看详情：${resource.title}`}
+              >
+                查看详情
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </article>
+          ))}
+        </div>
+        {visibleResources.length === 0 && (
+          <p className="governance-empty">
+            {resources.length
+              ? "没有符合筛选条件的资源。调整状态或清空搜索后重试。"
+              : "暂无资源记录，可通过新增学习资源提交首版。"}
+          </p>
+        )}
+        <footer>
+          匹配 {visibleResources.length} 条 / 已加载 {resources.length} 条 ·
+          当前接口一次返回列表，未提供服务端分页。
+        </footer>
       </section>
-      <details className="governance-editor" hidden={governanceView !== "all" && governanceView !== "resources"}><summary><FilePlus2 size={18} aria-hidden="true" />新增学习资源</summary>
+      <details
+        className="governance-editor"
+        hidden={governanceView !== "all" && governanceView !== "resources"}
+      >
+        <summary>
+          <FilePlus2 size={18} aria-hidden="true" />
+          新增学习资源
+        </summary>
         <form
           className="grid gap-4 p-5 lg:grid-cols-2"
           onSubmit={submitResource}
         >
-          <p className="lg:col-span-2 governance-editor-note">新建首版或提交版本更正；提交后进入现有治理流程，不会直接发布。当前资源接口不提供附件上传。</p>
+          <p className="lg:col-span-2 governance-editor-note">
+            新建首版或提交版本更正；提交后进入现有治理流程，不会直接发布。当前资源接口不提供附件上传。
+          </p>
           <label className="grid gap-1 text-sm text-slate-700">
             标题
             <Input
@@ -1597,36 +1901,131 @@ function GovernanceWorkspace() {
         </form>
       </details>
 
-      <section className="governance-records" hidden={governanceView !== "all" && governanceView !== "questions"} aria-labelledby="question-records-title">
-        <header><h2 id="question-records-title">题目治理记录</h2><p>题库与学习资源分别治理，独立审核规则保持一致。</p></header>
-        <div className="governance-toolbar"><label className="governance-search">搜索题库<input type="search" value={questionQuery} onChange={(event) => setQuestionQuery(event.target.value)} placeholder="输入题干" /></label></div>
+      <section
+        className="governance-records"
+        hidden={governanceView !== "all" && governanceView !== "questions"}
+        aria-labelledby="question-records-title"
+      >
+        <header>
+          <h2 id="question-records-title">题目治理记录</h2>
+          <p>题库与学习资源分别治理，独立审核规则保持一致。</p>
+        </header>
+        <div className="governance-toolbar">
+          <label className="governance-search">
+            搜索题库
+            <input
+              type="search"
+              value={questionQuery}
+              onChange={(event) => setQuestionQuery(event.target.value)}
+              placeholder="输入题干"
+            />
+          </label>
+        </div>
         <div className="governance-table-wrap">
           <table className="governance-table">
             <caption className="sr-only">题库治理列表</caption>
-            <colgroup>{[32, 10, 16, 7, 10, 13, 12].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
-            <thead><tr>{["题干", "类型", "来源", "版本", "状态", "最近治理时间", "操作"].map((title) => <th key={title} scope="col">{title}</th>)}</tr></thead>
-            <tbody>{visibleQuestions.map((question) => (
-              <tr key={question.id}>
-                <td>{question.prompt}</td><td>单选题</td>
-                <td>{resources.find((resource) => resource.id === question.source_resource_id)?.title || question.source_resource_id}</td>
-                <td>v{question.version}</td><td><span className="governance-status">{transitionLabel(question.lifecycle.state)}</span></td>
-                <td>{resourceTime(question)}</td>
-                <td><button className="governance-link" onClick={() => setSelectedQuestion(question)}>查看题目详情</button></td>
+            <colgroup>
+              {[32, 10, 16, 7, 10, 13, 12].map((width, index) => (
+                <col key={index} style={{ width: `${width}%` }} />
+              ))}
+            </colgroup>
+            <thead>
+              <tr>
+                {[
+                  "题干",
+                  "类型",
+                  "来源",
+                  "版本",
+                  "状态",
+                  "最近治理时间",
+                  "操作",
+                ].map((title) => (
+                  <th key={title} scope="col">
+                    {title}
+                  </th>
+                ))}
               </tr>
-            ))}</tbody>
+            </thead>
+            <tbody>
+              {visibleQuestions.map((question) => (
+                <tr key={question.id}>
+                  <td>{question.prompt}</td>
+                  <td>单选题</td>
+                  <td>
+                    {resources.find(
+                      (resource) => resource.id === question.source_resource_id,
+                    )?.title || question.source_resource_id}
+                  </td>
+                  <td>v{question.version}</td>
+                  <td>
+                    <span className="governance-status">
+                      {transitionLabel(question.lifecycle.state)}
+                    </span>
+                  </td>
+                  <td>{resourceTime(question)}</td>
+                  <td>
+                    <button
+                      className="governance-link"
+                      onClick={() => setSelectedQuestion(question)}
+                    >
+                      查看题目详情
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
           </table>
         </div>
-        <div className="governance-mobile-records">{visibleQuestions.map((question) => (
-          <article key={question.id}>
-            <header><h3>{question.prompt}</h3><span className="governance-status">{transitionLabel(question.lifecycle.state)}</span></header>
-            <dl><dt>类型与版本</dt><dd>单选题 · v{question.version}</dd><dt>来源</dt><dd>{resources.find((resource) => resource.id === question.source_resource_id)?.title || question.source_resource_id}</dd><dt>最近治理</dt><dd>{resourceTime(question)}</dd></dl>
-            <button className="governance-link" onClick={() => setSelectedQuestion(question)}>查看题目详情</button>
-          </article>
-        ))}</div>
-        {visibleQuestions.length === 0 && <p className="governance-empty">{questions.length ? "没有符合搜索条件的题目，请调整或清空搜索。" : "暂无题目记录，可通过新增学习题目提交首版。"}</p>}
-        <footer>匹配 {visibleQuestions.length} 条 / 已加载 {questions.length} 条 · 当前接口未提供分页。</footer>
+        <div className="governance-mobile-records">
+          {visibleQuestions.map((question) => (
+            <article key={question.id}>
+              <header>
+                <h3>{question.prompt}</h3>
+                <span className="governance-status">
+                  {transitionLabel(question.lifecycle.state)}
+                </span>
+              </header>
+              <dl>
+                <dt>类型与版本</dt>
+                <dd>单选题 · v{question.version}</dd>
+                <dt>来源</dt>
+                <dd>
+                  {resources.find(
+                    (resource) => resource.id === question.source_resource_id,
+                  )?.title || question.source_resource_id}
+                </dd>
+                <dt>最近治理</dt>
+                <dd>{resourceTime(question)}</dd>
+              </dl>
+              <button
+                className="governance-link"
+                onClick={() => setSelectedQuestion(question)}
+              >
+                查看题目详情
+              </button>
+            </article>
+          ))}
+        </div>
+        {visibleQuestions.length === 0 && (
+          <p className="governance-empty">
+            {questions.length
+              ? "没有符合搜索条件的题目，请调整或清空搜索。"
+              : "暂无题目记录，可通过新增学习题目提交首版。"}
+          </p>
+        )}
+        <footer>
+          匹配 {visibleQuestions.length} 条 / 已加载 {questions.length} 条 ·
+          当前接口未提供分页。
+        </footer>
       </section>
-      <details className="governance-editor" hidden={governanceView !== "all" && governanceView !== "questions"}><summary><BookCheck size={18} aria-hidden="true" />新增学习题目</summary>
+      <details
+        className="governance-editor"
+        hidden={governanceView !== "all" && governanceView !== "questions"}
+      >
+        <summary>
+          <BookCheck size={18} aria-hidden="true" />
+          新增学习题目
+        </summary>
         <header className="hidden flex items-center gap-2 border-b border-slate-200 px-5 py-4">
           <BookCheck size={18} aria-hidden="true" />
           <h2 className="m-0 text-base font-bold text-slate-950">
@@ -1637,7 +2036,9 @@ function GovernanceWorkspace() {
           className="grid gap-4 p-5 lg:grid-cols-2"
           onSubmit={submitQuestion}
         >
-          <p className="lg:col-span-2 governance-editor-note">来源、选项与解析按现有题库契约提交，保存不会跳过独立审核。</p>
+          <p className="lg:col-span-2 governance-editor-note">
+            来源、选项与解析按现有题库契约提交，保存不会跳过独立审核。
+          </p>
           <label className="grid gap-1 text-sm text-slate-700">
             来源资源
             <select
@@ -1871,61 +2272,282 @@ function GovernanceWorkspace() {
         <GovernanceDrawer
           title={selectedKnowledge.title}
           onClose={() => setSelectedKnowledge(null)}
-          footer={selectedKnowledge.status === "draft" && <Button onPress={() => editKnowledgeItem(selectedKnowledge)}>进入完整编辑区</Button>}
+          footer={
+            selectedKnowledge.status === "draft" && (
+              <Button onPress={() => editKnowledgeItem(selectedKnowledge)}>
+                进入完整编辑区
+              </Button>
+            )
+          }
         >
-          <section><h3>基本信息</h3><p>状态：{selectedKnowledge.status}</p><p>{selectedKnowledge.summary}</p><p>{selectedKnowledge.category} · {selectedKnowledge.keywords.join("、")}</p></section>
-          <section><h3>正文</h3><div className="governance-prose">{selectedKnowledge.content}</div></section>
-          <section><h3>来源与版本</h3><p>{selectedKnowledge.source_name} · v{selectedKnowledge.version}</p><p>{selectedKnowledge.source_url || "未提供来源链接"}</p></section>
-          <section><h3>附件</h3><p>{selectedKnowledge.images.length} 张图片 · {selectedKnowledge.attachments?.length ?? 0} 个附件</p><p>通过列表“条目操作”查看受控图片、附件及上传入口。</p></section>
+          <section>
+            <h3>基本信息</h3>
+            <p>状态：{selectedKnowledge.status}</p>
+            <p>{selectedKnowledge.summary}</p>
+            <p>
+              {selectedKnowledge.category} ·{" "}
+              {selectedKnowledge.keywords.join("、")}
+            </p>
+          </section>
+          <section>
+            <h3>正文</h3>
+            <div className="governance-prose">{selectedKnowledge.content}</div>
+          </section>
+          <section>
+            <h3>来源与版本</h3>
+            <p>
+              {selectedKnowledge.source_name} · v{selectedKnowledge.version}
+            </p>
+            <p>{selectedKnowledge.source_url || "未提供来源链接"}</p>
+          </section>
+          <section>
+            <h3>附件</h3>
+            <p>
+              {selectedKnowledge.images.length} 张图片 ·{" "}
+              {selectedKnowledge.attachments?.length ?? 0} 个附件
+            </p>
+            <p>通过列表“条目操作”查看受控图片、附件及上传入口。</p>
+          </section>
         </GovernanceDrawer>
       )}
-      {selectedQuestion && <GovernanceDrawer title={selectedQuestion.prompt} onClose={() => setSelectedQuestion(null)} footer={<div className="governance-drawer-actions"><label>题目操作理由<Input aria-label="题目操作理由" value={reasons[selectedQuestion.id] ?? ""} onChange={(event) => setReasons((current) => ({ ...current, [selectedQuestion.id]: event.target.value }))} maxLength={1000} /></label>{operationError && <p role="alert" className="governance-feedback">{operationError}</p>}<LifecycleActions lifecycle={selectedQuestion.lifecycle} currentUserId={user?.id} busy={Boolean(busyId)} canAbandonCorrection={Boolean(selectedQuestion.previous_version_id)} onAction={(action) => { if (action === "withdraw" && !window.confirm(`确认撤回或放弃更正“${selectedQuestion.prompt}”？`)) return; actOnQuestion(selectedQuestion, action); }} /></div>}>
-        <span className="governance-status">{transitionLabel(selectedQuestion.lifecycle.state)}</span><section><h3>题目与选项</h3><p>单选题 · v{selectedQuestion.version}</p>{selectedQuestion.options.map((option) => <p key={option.id}>{option.id}：{option.text}</p>)}</section><section><h3>来源与版本</h3><p>{resources.find((resource) => resource.id === selectedQuestion.source_resource_id)?.title || selectedQuestion.source_resource_id}</p></section><section><h3>审核记录</h3>{selectedQuestion.lifecycle.events.length ? selectedQuestion.lifecycle.events.map((event, index) => <p key={index}>{event.event_type} · {event.created_at}<br />{event.reason}</p>) : <p>暂无审核记录。</p>}</section>
-      </GovernanceDrawer>}
-      {selectedResource && <GovernanceDrawer title={selectedResource.title} onClose={() => setSelectedResource(null)} footer={<div className="governance-drawer-actions"><label>操作理由<Input aria-label="操作理由" value={reasons[selectedResource.id] ?? ""} onChange={(event) => setReasons((current) => ({ ...current, [selectedResource.id]: event.target.value }))} maxLength={1000} /></label>{operationError && <p role="alert" className="governance-feedback">{operationError}</p>}<LifecycleActions lifecycle={selectedResource.lifecycle} currentUserId={user?.id} busy={Boolean(busyId)} canAbandonCorrection={Boolean(selectedResource.previous_version_id)} onAction={(action) => { if (action === "withdraw" && !window.confirm(`确认撤回或放弃更正“${selectedResource.title}”？将影响内容可见性。`)) return; actOnResource(selectedResource, action); }} /></div>}>
-        <span className="governance-status">{transitionLabel(selectedResource.lifecycle.state)}</span>
-        <section><h3>基本信息</h3><p>{resourceTypeLabel(selectedResource.resource_type)} · v{selectedResource.version}</p><p>{selectedResource.summary}</p></section>
-        <section><h3>正文</h3><div className="governance-prose">{selectedResource.content}</div></section>
-        <section><h3>来源与版本</h3><p>{selectedResource.source_name}</p><p>{selectedResource.source_url || "未提供来源链接"}</p><p>生效时间：{selectedResource.effective_at}</p><p>最近治理时间：{resourceTime(selectedResource)}</p><p>附件：当前资源接口未提供附件字段。</p></section>
-        <section><h3>审核记录</h3>{selectedResource.lifecycle.events.length ? selectedResource.lifecycle.events.map((event, index) => <p key={index}>{event.event_type} · {event.created_at}<br />{event.reason}</p>) : <p>暂无审核记录。</p>}</section>
-      </GovernanceDrawer>}
+      {selectedQuestion && (
+        <GovernanceDrawer
+          title={selectedQuestion.prompt}
+          onClose={() => setSelectedQuestion(null)}
+          footer={
+            <div className="governance-drawer-actions">
+              <label>
+                题目操作理由
+                <Input
+                  aria-label="题目操作理由"
+                  value={reasons[selectedQuestion.id] ?? ""}
+                  onChange={(event) =>
+                    setReasons((current) => ({
+                      ...current,
+                      [selectedQuestion.id]: event.target.value,
+                    }))
+                  }
+                  maxLength={1000}
+                />
+              </label>
+              {operationError && (
+                <p role="alert" className="governance-feedback">
+                  {operationError}
+                </p>
+              )}
+              <LifecycleActions
+                lifecycle={selectedQuestion.lifecycle}
+                currentUserId={user?.id}
+                busy={Boolean(busyId)}
+                canAbandonCorrection={Boolean(
+                  selectedQuestion.previous_version_id,
+                )}
+                onAction={(action) => {
+                  if (
+                    action === "withdraw" &&
+                    !window.confirm(
+                      `确认撤回或放弃更正“${selectedQuestion.prompt}”？`,
+                    )
+                  )
+                    return;
+                  actOnQuestion(selectedQuestion, action);
+                }}
+              />
+            </div>
+          }
+        >
+          <span className="governance-status">
+            {transitionLabel(selectedQuestion.lifecycle.state)}
+          </span>
+          <section>
+            <h3>题目与选项</h3>
+            <p>单选题 · v{selectedQuestion.version}</p>
+            {selectedQuestion.options.map((option) => (
+              <p key={option.id}>
+                {option.id}：{option.text}
+              </p>
+            ))}
+          </section>
+          <section>
+            <h3>来源与版本</h3>
+            <p>
+              {resources.find(
+                (resource) =>
+                  resource.id === selectedQuestion.source_resource_id,
+              )?.title || selectedQuestion.source_resource_id}
+            </p>
+          </section>
+          <section>
+            <h3>审核记录</h3>
+            {selectedQuestion.lifecycle.events.length ? (
+              selectedQuestion.lifecycle.events.map((event, index) => (
+                <p key={index}>
+                  {event.event_type} · {event.created_at}
+                  <br />
+                  {event.reason}
+                </p>
+              ))
+            ) : (
+              <p>暂无审核记录。</p>
+            )}
+          </section>
+        </GovernanceDrawer>
+      )}
+      {selectedResource && (
+        <GovernanceDrawer
+          title={selectedResource.title}
+          onClose={() => setSelectedResource(null)}
+          footer={
+            <div className="governance-drawer-actions">
+              <label>
+                操作理由
+                <Input
+                  aria-label="操作理由"
+                  value={reasons[selectedResource.id] ?? ""}
+                  onChange={(event) =>
+                    setReasons((current) => ({
+                      ...current,
+                      [selectedResource.id]: event.target.value,
+                    }))
+                  }
+                  maxLength={1000}
+                />
+              </label>
+              {operationError && (
+                <p role="alert" className="governance-feedback">
+                  {operationError}
+                </p>
+              )}
+              <LifecycleActions
+                lifecycle={selectedResource.lifecycle}
+                currentUserId={user?.id}
+                busy={Boolean(busyId)}
+                canAbandonCorrection={Boolean(
+                  selectedResource.previous_version_id,
+                )}
+                onAction={(action) => {
+                  if (
+                    action === "withdraw" &&
+                    !window.confirm(
+                      `确认撤回或放弃更正“${selectedResource.title}”？将影响内容可见性。`,
+                    )
+                  )
+                    return;
+                  actOnResource(selectedResource, action);
+                }}
+              />
+            </div>
+          }
+        >
+          <span className="governance-status">
+            {transitionLabel(selectedResource.lifecycle.state)}
+          </span>
+          <section>
+            <h3>基本信息</h3>
+            <p>
+              {resourceTypeLabel(selectedResource.resource_type)} · v
+              {selectedResource.version}
+            </p>
+            <p>{selectedResource.summary}</p>
+          </section>
+          <section>
+            <h3>正文</h3>
+            <div className="governance-prose">{selectedResource.content}</div>
+          </section>
+          <section>
+            <h3>来源与版本</h3>
+            <p>{selectedResource.source_name}</p>
+            <p>{selectedResource.source_url || "未提供来源链接"}</p>
+            <p>生效时间：{selectedResource.effective_at}</p>
+            <p>最近治理时间：{resourceTime(selectedResource)}</p>
+            <p>附件：当前资源接口未提供附件字段。</p>
+          </section>
+          <section>
+            <h3>审核记录</h3>
+            {selectedResource.lifecycle.events.length ? (
+              selectedResource.lifecycle.events.map((event, index) => (
+                <p key={index}>
+                  {event.event_type} · {event.created_at}
+                  <br />
+                  {event.reason}
+                </p>
+              ))
+            ) : (
+              <p>暂无审核记录。</p>
+            )}
+          </section>
+        </GovernanceDrawer>
+      )}
     </div>
   );
 }
 
 function resourceTypeLabel(type: ManagedLearningResource["resource_type"]) {
-  return { manual: "搜救手册", prevention: "防走失知识", team_intro: "队伍介绍", case_study: "案例学习" }[type];
+  return {
+    manual: "搜救手册",
+    prevention: "防走失知识",
+    team_intro: "队伍介绍",
+    case_study: "案例学习",
+  }[type];
 }
 function resourceTime(record: { lifecycle: LearningContentLifecycle }) {
   const timestamps = record.lifecycle.events
     .map((event) => Date.parse(event.created_at))
     .filter(Number.isFinite);
   return timestamps.length
-    ? new Date(Math.max(...timestamps)).toLocaleString("zh-CN", { hour12: false })
+    ? new Date(Math.max(...timestamps)).toLocaleString("zh-CN", {
+        hour12: false,
+      })
     : "接口未提供";
 }
-function GovernanceDrawer({ title, children, onClose, footer }: { title: string; children: React.ReactNode; onClose: () => void; footer?: React.ReactNode }) {
+function GovernanceDrawer({
+  title,
+  children,
+  onClose,
+  footer,
+}: {
+  title: string;
+  children: React.ReactNode;
+  onClose: () => void;
+  footer?: React.ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null;
     const dialog = ref.current;
     dialog?.showModal();
-    dialog?.querySelector<HTMLButtonElement>('button[aria-label="关闭详情"]')?.focus({ preventScroll: true });
+    dialog
+      ?.querySelector<HTMLButtonElement>('button[aria-label="关闭详情"]')
+      ?.focus({ preventScroll: true });
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { dialog?.close(); document.body.style.overflow = overflow; trigger?.focus(); };
+    return () => {
+      dialog?.close();
+      document.body.style.overflow = overflow;
+      trigger?.focus();
+    };
   }, []);
   return (
     <dialog
       ref={ref}
       aria-label={title}
       className="governance-drawer"
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
-        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-          'button, input, select, textarea, a[href], summary, [tabindex]',
-        )).filter((node) => node.tabIndex >= 0 && !node.matches(":disabled") && node.getClientRects().length > 0);
+        const controls = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            "button, input, select, textarea, a[href], summary, [tabindex]",
+          ),
+        ).filter(
+          (node) =>
+            node.tabIndex >= 0 &&
+            !node.matches(":disabled") &&
+            node.getClientRects().length > 0,
+        );
         const first = controls[0];
         const last = controls.at(-1);
         if (event.shiftKey && document.activeElement === first) {
@@ -1938,8 +2560,13 @@ function GovernanceDrawer({ title, children, onClose, footer }: { title: string;
       }}
     >
       <header>
-        <div><p>内容详情</p><h2>{title}</h2></div>
-        <button autoFocus type="button" aria-label="关闭详情" onClick={onClose}><X size={20} /></button>
+        <div>
+          <p>内容详情</p>
+          <h2>{title}</h2>
+        </div>
+        <button autoFocus type="button" aria-label="关闭详情" onClick={onClose}>
+          <X size={20} />
+        </button>
       </header>
       <div className="governance-drawer-body">{children}</div>
       {footer && <footer className="governance-drawer-footer">{footer}</footer>}

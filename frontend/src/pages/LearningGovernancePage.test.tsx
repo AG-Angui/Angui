@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "../api/client";
 import { LearningGovernancePage } from "./LearningGovernancePage";
@@ -84,8 +90,12 @@ function submittedResource(submittedBy = "admin-1") {
 
 describe("LearningGovernancePage", () => {
   beforeEach(() => {
-    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
-    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute("open");
+    };
 
     mocked.listKnowledgeBases.mockResolvedValue([]);
     mocked.previewKnowledgeImport.mockReset();
@@ -149,7 +159,9 @@ describe("LearningGovernancePage", () => {
   it("does not allow the submitter to confirm de-identification", async () => {
     render(<LearningGovernancePage />);
 
-    fireEvent.click((await screen.findAllByRole("button", { name: "查看详情：测试资源" }))[0]);
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "查看详情：测试资源" }))[0],
+    );
     const button = await screen.findByRole("button", { name: "确认脱敏" });
     expect(button).toBeDisabled();
     expect(
@@ -168,7 +180,13 @@ describe("LearningGovernancePage", () => {
     ]);
     render(<LearningGovernancePage />);
 
-    fireEvent.click((await screen.findAllByRole("button", { name: `查看详情：${unmanaged.title}` }))[0]);
+    fireEvent.click(
+      (
+        await screen.findAllByRole("button", {
+          name: `查看详情：${unmanaged.title}`,
+        })
+      )[0],
+    );
     expect(
       screen.queryByRole("button", { name: "放弃更正" }),
     ).not.toBeInTheDocument();
@@ -291,7 +309,9 @@ describe("LearningGovernancePage", () => {
     );
     render(<LearningGovernancePage />);
 
-    fireEvent.click((await screen.findAllByRole("button", { name: "查看详情：测试资源" }))[0]);
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "查看详情：测试资源" }))[0],
+    );
     fireEvent.change(await screen.findByLabelText("操作理由"), {
       target: { value: "完成脱敏检查" },
     });
@@ -366,32 +386,64 @@ describe("LearningGovernancePage", () => {
   it("filters records without changing lifecycle values or creating fake pages", async () => {
     mocked.listResources.mockResolvedValue([
       submittedResource("admin-2"),
-      { ...submittedResource("admin-2"), id: "published", title: "已发布手册", lifecycle: { ...submittedResource("admin-2").lifecycle, state: "published" } },
+      {
+        ...submittedResource("admin-2"),
+        id: "published",
+        title: "已发布手册",
+        lifecycle: {
+          ...submittedResource("admin-2").lifecycle,
+          state: "published",
+        },
+      },
     ]);
     render(<LearningGovernancePage />);
     const search = await screen.findByRole("searchbox", { name: "搜索资源" });
     fireEvent.change(search, { target: { value: "无匹配资源" } });
-    expect(screen.getByText("没有符合筛选条件的资源。调整状态或清空搜索后重试。")).toBeInTheDocument();
+    expect(
+      screen.getByText("没有符合筛选条件的资源。调整状态或清空搜索后重试。"),
+    ).toBeInTheDocument();
     fireEvent.change(search, { target: { value: "手册" } });
-    fireEvent.change(screen.getByLabelText("治理状态"), { target: { value: "published" } });
-    expect(screen.getAllByRole("button", { name: "查看详情：已发布手册" }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "查看详情：测试资源" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "下一页" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("治理状态"), {
+      target: { value: "published" },
+    });
+    expect(
+      screen.getAllByRole("button", { name: "查看详情：已发布手册" }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: "查看详情：测试资源" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "下一页" }),
+    ).not.toBeInTheDocument();
   });
 
   it("retains the reason after a failed review and renders full long content in details", async () => {
     const content = "长篇搜救规范正文，必须保留上下文。".repeat(300);
-    mocked.listResources.mockResolvedValue([{ ...submittedResource("admin-2"), content }]);
-    mocked.transitionResource.mockRejectedValue(new ApiClientError(0, "network_error", "网络连接失败"));
+    mocked.listResources.mockResolvedValue([
+      { ...submittedResource("admin-2"), content },
+    ]);
+    mocked.transitionResource.mockRejectedValue(
+      new ApiClientError(0, "network_error", "网络连接失败"),
+    );
     render(<LearningGovernancePage />);
-    fireEvent.click((await screen.findAllByRole("button", { name: "查看详情：测试资源" }))[0]);
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "查看详情：测试资源" }))[0],
+    );
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(content)).toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText("操作理由"), { target: { value: "保留审核输入" } });
+    fireEvent.change(within(dialog).getByLabelText("操作理由"), {
+      target: { value: "保留审核输入" },
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: "确认脱敏" }));
     await within(dialog).findByText("网络连接失败");
-    expect(within(dialog).getByLabelText("操作理由")).toHaveValue("保留审核输入");
-    expect(mocked.transitionResource).toHaveBeenCalledWith("admin-session", "resource-1", "deidentify", "保留审核输入");
+    expect(within(dialog).getByLabelText("操作理由")).toHaveValue(
+      "保留审核输入",
+    );
+    expect(mocked.transitionResource).toHaveBeenCalledWith(
+      "admin-session",
+      "resource-1",
+      "deidentify",
+      "保留审核输入",
+    );
   });
-
 });

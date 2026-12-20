@@ -128,22 +128,17 @@ export function KnowledgeLibraryTable({
               </colgroup>
               <thead className="bg-brand-50/60 text-xs text-slate-600">
                 <tr>
-                  {[
-                    "标题",
-                    "类型",
-                    "来源",
-                    "版本",
-                    "状态",
-                    "更新时间",
-                  ].map((heading) => (
-                    <th
-                      scope="col"
-                      key={heading}
-                      className="border-b border-slate-200 px-3 py-3 font-medium"
-                    >
-                      {heading}
-                    </th>
-                  ))}
+                  {["标题", "类型", "来源", "版本", "状态", "更新时间"].map(
+                    (heading) => (
+                      <th
+                        scope="col"
+                        key={heading}
+                        className="border-b border-slate-200 px-3 py-3 font-medium"
+                      >
+                        {heading}
+                      </th>
+                    ),
+                  )}
                   <th
                     scope="col"
                     className="border-b border-slate-200 px-3 py-3 font-medium"
@@ -199,13 +194,17 @@ export function KnowledgeLibraryTable({
                   </p>
                   <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
                     <dt className="text-slate-500">类型</dt>
-                    <dd className="min-w-0 break-words text-slate-700">知识条目</dd>
+                    <dd className="min-w-0 break-words text-slate-700">
+                      知识条目
+                    </dd>
                     <dt className="text-slate-500">来源</dt>
                     <dd className="min-w-0 break-words text-slate-700">
                       {item.source_name || "—"}
                     </dd>
                     <dt className="text-slate-500">版本</dt>
-                    <dd className="min-w-0 break-words text-slate-700">v{item.version}</dd>
+                    <dd className="min-w-0 break-words text-slate-700">
+                      v{item.version}
+                    </dd>
                     <dt className="text-slate-500">状态</dt>
                     <dd className="min-w-0">
                       <CompactStatusTag status={item.status} />
@@ -235,7 +234,9 @@ export function KnowledgeLibraryTable({
         <>
           <div
             className={
-              query.size > 20 ? "max-h-[640px] overflow-auto" : "overflow-x-auto"
+              query.size > 20
+                ? "max-h-[640px] overflow-auto"
+                : "overflow-x-auto"
             }
             aria-busy={loading}
           >
@@ -273,7 +274,9 @@ export function KnowledgeLibraryTable({
                         <td key={field} className="p-3 text-slate-700">
                           <details className="group">
                             <summary
-                              title={field === "经验标题" ? item.title : undefined}
+                              title={
+                                field === "经验标题" ? item.title : undefined
+                              }
                               className="line-clamp-4 cursor-pointer list-none whitespace-pre-wrap break-words group-open:line-clamp-none"
                             >
                               {fields[field] || "—"}

@@ -33,7 +33,7 @@ async function loginAs(page: Page, email: string) {
       response.ok(),
   );
   await loginDialog.getByRole("button", { name: "登录" }).click();
-  const { user } = await (await loginResponse).json() as {
+  const { user } = (await (await loginResponse).json()) as {
     user: { global_capabilities: string[] };
   };
   const expectedHeading = user.global_capabilities.includes("admin")
@@ -43,7 +43,9 @@ async function loginAs(page: Page, email: string) {
       : email.startsWith("commander")
         ? "案件指挥"
         : "总览首页";
-  await expect(page.getByRole("heading", { name: expectedHeading })).toBeVisible({
+  await expect(
+    page.getByRole("heading", { name: expectedHeading }),
+  ).toBeVisible({
     timeout: 30_000,
   });
 }
@@ -71,7 +73,9 @@ test("invalid credentials never establish a browser session", async ({
   await loginDialog
     .getByRole("textbox", { name: "邮箱" })
     .fill("family@demo.invalid");
-  await loginDialog.getByRole("textbox", { name: "密码" }).fill("wrong-password");
+  await loginDialog
+    .getByRole("textbox", { name: "密码" })
+    .fill("wrong-password");
   await loginDialog.getByRole("button", { name: "登录" }).click();
 
   await expect(page.getByRole("alert")).toContainText("邮箱或密码错误");
@@ -93,8 +97,12 @@ test("the redesigned login keeps role guidance and submits an access request", a
   await page.getByRole("button", { name: /志愿者/ }).click();
   const loginDialog = page.getByRole("dialog", { name: "志愿者登录" });
   await expect(loginDialog).toBeVisible();
-  await expect(loginDialog.getByRole("textbox", { name: "邮箱" })).toBeVisible();
-  await expect(loginDialog.getByRole("textbox", { name: "密码" })).toBeVisible();
+  await expect(
+    loginDialog.getByRole("textbox", { name: "邮箱" }),
+  ).toBeVisible();
+  await expect(
+    loginDialog.getByRole("textbox", { name: "密码" }),
+  ).toBeVisible();
   await loginDialog.getByRole("link", { name: "申请访问" }).click();
   await expect(page).toHaveURL(/\/access-request\?role=volunteer$/);
   await expect(
@@ -128,9 +136,7 @@ test("a family member can log in and logout, but cannot open the commander works
   await expect(page.getByRole("heading", { name: "总览首页" })).toBeVisible();
 
   await page.getByRole("button", { name: "退出登录" }).first().click();
-  await expect(
-    page.getByRole("heading", { name: /平安回家/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /平安回家/ })).toBeVisible();
 });
 
 test("a commander can open command work but is redirected away from family-only work", async ({

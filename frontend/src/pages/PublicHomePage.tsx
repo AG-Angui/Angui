@@ -25,10 +25,14 @@ export function PublicHomePage() {
             <Link to={serviceLinks.volunteer}>志愿者任务</Link>
             <Link to={serviceLinks.command}>指挥工作台</Link>
           </nav>
-          <Link to="/login" className="public-login">登录平台 <ArrowUpRight size={17} aria-hidden="true" /></Link>
+          <Link to="/login" className="public-login">
+            登录平台 <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
         </div>
       </header>
-      <main><HomeContent links={serviceLinks} /></main>
+      <main>
+        <HomeContent links={serviceLinks} />
+      </main>
       <footer className="ag-home-inner public-footer">
         <span>安归 · 老人走失协同搜救平台</span>
         <Link to="/access-request">申请访问</Link>

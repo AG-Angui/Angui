@@ -69,8 +69,16 @@ export function CollaborationSpaceMap({
   locations: SpaceLocation[];
 }) {
   const element = useRef<HTMLDivElement | null>(null);
-  const [mapState, setMapState] = useState<{ api: AmapApi; map: AmapMap } | null>(null);
-  const markers = useRef(new Map<string, { marker: AmapMarker; position: [number, number]; name: string }>());
+  const [mapState, setMapState] = useState<{
+    api: AmapApi;
+    map: AmapMap;
+  } | null>(null);
+  const markers = useRef(
+    new Map<
+      string,
+      { marker: AmapMarker; position: [number, number]; name: string }
+    >(),
+  );
   const hasViewport = useRef(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -91,7 +99,9 @@ export function CollaborationSpaceMap({
           center: [116.397428, 39.90923],
           zoom: 5,
         });
-        const preserveViewport = () => { hasViewport.current = true; };
+        const preserveViewport = () => {
+          hasViewport.current = true;
+        };
         instance.on("dragstart", preserveViewport);
         instance.on("zoomstart", preserveViewport);
         setMapState({ api, map: instance });
@@ -111,12 +121,17 @@ export function CollaborationSpaceMap({
   useEffect(() => {
     if (!mapState) return;
     const { api, map } = mapState;
-    const locationsByUser = new Map(locations.map((location) => [location.user_id, location]));
+    const locationsByUser = new Map(
+      locations.map((location) => [location.user_id, location]),
+    );
     const visible = new Set<string>();
     for (const member of members) {
       const location = locationsByUser.get(member.user_id);
       if (member.status !== "active" || !location) continue;
-      const position: [number, number] = [location.longitude, location.latitude];
+      const position: [number, number] = [
+        location.longitude,
+        location.latitude,
+      ];
       if (!position.every(Number.isFinite)) continue;
       visible.add(member.user_id);
       const name = member.display_name;
@@ -128,7 +143,10 @@ export function CollaborationSpaceMap({
         markers.current.set(member.user_id, { marker, position, name });
         continue;
       }
-      if (position[0] !== existing.position[0] || position[1] !== existing.position[1]) {
+      if (
+        position[0] !== existing.position[0] ||
+        position[1] !== existing.position[1]
+      ) {
         existing.marker.setPosition(position);
         existing.position = position;
       }
@@ -147,7 +165,11 @@ export function CollaborationSpaceMap({
     if (!hasViewport.current && first) {
       hasViewport.current = true;
       if (markers.current.size > 1 && map.setFitView) {
-        map.setFitView([...markers.current.values()].map(({ marker }) => marker), true, [40, 40, 40, 40]);
+        map.setFitView(
+          [...markers.current.values()].map(({ marker }) => marker),
+          true,
+          [40, 40, 40, 40],
+        );
       } else {
         map.setCenter(first.position);
         map.setZoom(13);

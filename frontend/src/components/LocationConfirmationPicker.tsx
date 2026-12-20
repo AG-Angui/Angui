@@ -169,7 +169,11 @@ export function LocationConfirmationPicker({
 }: {
   onConfirm: (location: ConfirmedLocation) => void;
   onClear: () => void;
-  mapStart?: { longitude: number; latitude: number; requireSelection?: boolean };
+  mapStart?: {
+    longitude: number;
+    latitude: number;
+    requireSelection?: boolean;
+  };
 }) {
   const mapElement = useRef<HTMLDivElement | null>(null);
   const map = useRef<AmapMap | null>(null);
@@ -295,11 +299,7 @@ export function LocationConfirmationPicker({
     setIsMapReady(false);
     void loadAmap()
       .then((api) => {
-        if (
-          cancelled ||
-          !mapElement.current ||
-          !candidateRef.current
-        ) {
+        if (cancelled || !mapElement.current || !candidateRef.current) {
           return;
         }
 
@@ -504,15 +504,30 @@ export function LocationConfirmationPicker({
   }
 
   const canConfirm =
-    Boolean(candidate?.address) && isMapReady && !isGeocoding && !isLocating && !needsSelection;
+    Boolean(candidate?.address) &&
+    isMapReady &&
+    !isGeocoding &&
+    !isLocating &&
+    !needsSelection;
 
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
         {mapStart && !isPickerOpen && (
-          <Button type="button" size="sm" variant="secondary"
-            onPress={() => openPickerAtCoordinates(mapStart.longitude, mapStart.latitude, mapStart.requireSelection)}>
-            <MapPin size={16} />地图选点
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onPress={() =>
+              openPickerAtCoordinates(
+                mapStart.longitude,
+                mapStart.latitude,
+                mapStart.requireSelection,
+              )
+            }
+          >
+            <MapPin size={16} />
+            地图选点
           </Button>
         )}
         <Button
@@ -600,7 +615,11 @@ export function LocationConfirmationPicker({
           <div className="grid gap-2 border-t border-slate-200 px-3 py-3 text-sm">
             <p className="m-0 flex items-start gap-2 text-slate-700">
               <MapPin className="mt-0.5 shrink-0 text-brand-700" size={16} />
-              <span>{needsSelection ? "请点击地图或拖动标记选择地点" : candidate.address || "正在解析地点"}</span>
+              <span>
+                {needsSelection
+                  ? "请点击地图或拖动标记选择地点"
+                  : candidate.address || "正在解析地点"}
+              </span>
             </p>
             <p className="m-0 font-mono text-xs text-slate-500">
               {candidate.longitude.toFixed(6)}, {candidate.latitude.toFixed(6)}

@@ -29,7 +29,8 @@ test.describe("family redesign", () => {
     await expect(
       page.getByRole("navigation", { name: "建案步骤" }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "老人画像预览" }).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "老人画像预览" }).first(),
+    ).toBeVisible();
   });
-
 });

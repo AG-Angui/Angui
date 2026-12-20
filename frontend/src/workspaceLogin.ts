@@ -10,10 +10,18 @@ export function workspaceLoginPath(next: string, identity?: LoginIdentity) {
   return `/login?${params}`;
 }
 
-export function loginIdentityForPath(pathname: string): LoginIdentity | undefined {
-  if (pathname === "/family" || pathname.startsWith("/family/")) return "family";
+export function loginIdentityForPath(
+  pathname: string,
+): LoginIdentity | undefined {
+  if (pathname === "/family" || pathname.startsWith("/family/"))
+    return "family";
   if (pathname === "/volunteer") return "volunteer";
-  if (pathname === "/command" || pathname.startsWith("/command/") || pathname.startsWith("/admin/")) return "commander";
+  if (
+    pathname === "/command" ||
+    pathname.startsWith("/command/") ||
+    pathname.startsWith("/admin/")
+  )
+    return "commander";
 }
 
 export function workspaceLoginDestination(user: AuthUser, next: string | null) {
@@ -21,7 +29,11 @@ export function workspaceLoginDestination(user: AuthUser, next: string | null) {
   const base = "https://angui.invalid";
   let target: URL | null = null;
   if (next?.startsWith("/")) {
-    try { target = new URL(next, base); } catch { /* Fall back to the account workspace below. */ }
+    try {
+      target = new URL(next, base);
+    } catch {
+      /* Fall back to the account workspace below. */
+    }
   }
 
   // Restrict login return targets to the internal routes the account can open.
@@ -30,10 +42,25 @@ export function workspaceLoginDestination(user: AuthUser, next: string | null) {
     const destination = pathname + search + hash;
     if (pathname === "/" || pathname === "/profile") return destination;
     if (pathname === "/learning" && access.learning) return destination;
-    if ((pathname === "/admin/access-requests" || pathname === "/admin/learning") && access.admin) return destination;
+    if (
+      (pathname === "/admin/access-requests" ||
+        pathname === "/admin/learning") &&
+      access.admin
+    )
+      return destination;
     if (pathname === "/volunteer" && access.volunteer) return destination;
-    if (access.commander && (pathname === "/command" || matchPath("/command/cases/:caseId", pathname))) return destination;
-    if (access.family && (pathname === "/family" || pathname === "/family/intake" || matchPath("/family/cases/:caseId", pathname))) return destination;
+    if (
+      access.commander &&
+      (pathname === "/command" || matchPath("/command/cases/:caseId", pathname))
+    )
+      return destination;
+    if (
+      access.family &&
+      (pathname === "/family" ||
+        pathname === "/family/intake" ||
+        matchPath("/family/cases/:caseId", pathname))
+    )
+      return destination;
   }
 
   if (access.admin) return "/";

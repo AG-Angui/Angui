@@ -21,7 +21,13 @@ interface UseAMapReturn {
  * 高德地图自定义 Hook
  * 负责地图实例的初始化、生命周期管理和清理
  */
-export function useAMap({ container, zoom = 12, viewMode = "3D", center, waitForTiles }: UseAMapOptions): UseAMapReturn {
+export function useAMap({
+  container,
+  zoom = 12,
+  viewMode = "3D",
+  center,
+  waitForTiles,
+}: UseAMapOptions): UseAMapReturn {
   const [longitude, latitude] = center ?? [116.397428, 39.90923];
   const [map, setMap] = useState<AMap.Map | null>(null);
   const [AMapClass, setAMapClass] = useState<typeof AMap | null>(null);
@@ -39,9 +45,15 @@ export function useAMap({ container, zoom = 12, viewMode = "3D", center, waitFor
     setLoading(true);
     setError(null);
 
-    const serviceHost = import.meta.env.VITE_AMAP_JS_API_SERVICE_HOST?.trim() || "/_AMapService";
-    const securityJsCode = import.meta.env.DEV ? import.meta.env.VITE_AMAP_JS_API_SECURITY_CODE?.trim() : undefined;
-    window._AMapSecurityConfig = { serviceHost, ...(securityJsCode ? { securityJsCode } : {}) };
+    const serviceHost =
+      import.meta.env.VITE_AMAP_JS_API_SERVICE_HOST?.trim() || "/_AMapService";
+    const securityJsCode = import.meta.env.DEV
+      ? import.meta.env.VITE_AMAP_JS_API_SECURITY_CODE?.trim()
+      : undefined;
+    window._AMapSecurityConfig = {
+      serviceHost,
+      ...(securityJsCode ? { securityJsCode } : {}),
+    };
 
     const fail = (cause: unknown) => {
       if (!active) return;
@@ -81,7 +93,10 @@ export function useAMap({ container, zoom = 12, viewMode = "3D", center, waitFor
               const complete = () => {
                 instance.off("complete", complete);
                 if (tileTimeout !== null) window.clearTimeout(tileTimeout);
-                if (active) { setMap(instance); setLoading(false); }
+                if (active) {
+                  setMap(instance);
+                  setLoading(false);
+                }
               };
               tileTimeout = window.setTimeout(() => {
                 instance.off("complete", complete);
