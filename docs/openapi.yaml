@@ -1,5 +1,4 @@
 openapi: 3.1.0
-jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Angui API
   version: 0.1.0
@@ -1474,7 +1473,8 @@ paths:
         confirmed and belong to the same case. When volunteer recipients are supplied, each must
         be an active case member with the volunteer role and the task is initially `assigned`.
         When recipients are omitted, the task is an open `pending_claim` task that case volunteers
-        can apply to join. Creation, assignments, and audit events commit in one transaction. No
+        can apply to join. Task creation, assignments, optional search area linkage, and audit
+        events commit in one transaction. No
         automatic assignment or high-risk-action authorization is performed.
       security:
         - bearerAuth: []
@@ -1781,6 +1781,128 @@ paths:
               schema: { $ref: "#/components/schemas/CaseMapView" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/cases/{case_id}/map-areas:
+    parameters:
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      tags: [Cases]
+      operationId: listCaseMapAreas
+      summary: 获取案件地图标注
+      description: 指挥可读取案件标注及归档记录。志愿者可读取已批准的无任务标注、分配给本人的任务标注和本人提交的审核记录。家属收到空列表。
+      security:
+        - bearerAuth: []
+      x-account-types: [member]
+      x-case-roles: [family, commander, volunteer]
+      x-data-classification: sensitive
+      responses:
+        "200":
+          description: 当前账号可查看的地图标注
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CaseMapArea" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    post:
+      tags: [Cases]
+      operationId: createCaseMapArea
+      summary: 建立地图标注或上报已排查范围
+      description: 指挥创建的标注立即生效。志愿者只能在活动案件内为本人接受、执行中或受阻的任务提交 searched 标注，状态为 candidate。
+      security:
+        - bearerAuth: []
+      x-account-types: [member]
+      x-case-roles: [commander, volunteer]
+      x-data-classification: sensitive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCaseMapAreaRequest" }
+      responses:
+        "201":
+          description: 地图标注已保存
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CaseMapArea" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/cases/{case_id}/map-areas/{area_id}:
+    parameters:
+      - $ref: "#/components/parameters/CaseId"
+      - name: area_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [Cases]
+      operationId: updateCaseMapArea
+      summary: 编辑地图标注或重新提交排查范围
+      description: 指挥可修改未归档标注。志愿者可更新本人待审或退回的排查范围并重新提交，须保留原任务。任务已经完成时也允许重新提交。
+      security:
+        - bearerAuth: []
+      x-account-types: [member]
+      x-case-roles: [commander, volunteer]
+      x-data-classification: sensitive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateCaseMapAreaRequest" }
+      responses:
+        "200":
+          description: 地图标注已更新
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CaseMapArea" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/cases/{case_id}/map-areas/{area_id}/review:
+    parameters:
+      - $ref: "#/components/parameters/CaseId"
+      - name: area_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [Cases]
+      operationId: reviewCaseMapArea
+      summary: 审核排查范围或归档地图标注
+      description: 指挥可批准或退回待审标注，也可归档任意未归档标注。归档后标注从实时地图移除并保留历史记录。
+      security:
+        - bearerAuth: []
+      x-account-types: [member]
+      x-case-roles: [commander]
+      x-data-classification: sensitive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewCaseMapAreaRequest" }
+      responses:
+        "200":
+          description: 审核或归档已保存
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CaseMapArea" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "500": { $ref: "#/components/responses/InternalError" }
 
   /api/cases/{case_id}/summary:
@@ -2166,6 +2288,35 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /api/cases/{case_id}/members/candidate:
+    post:
+      summary: 按完整邮箱查询符合案件角色要求的候选成员
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: case_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddCaseMemberRequest" }
+      responses:
+        "200":
+          description: 可添加的候选成员
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email, display_name]
+                properties:
+                  email: { type: string, format: email }
+                  display_name: { type: string }
+        "400": { description: 邮箱格式无效 }
+        "403": { description: 调用者或候选成员不具备所选角色要求 }
+        "404": { description: 案件或候选成员不可见 }
+        "409": { description: 候选成员已加入案件 }
   /api/cases/{case_id}/members:
     parameters:
       - $ref: "#/components/parameters/CaseId"
@@ -4346,8 +4497,13 @@ components:
         physical_description: { type: [string, "null"] }
         clothing_description: { type: [string, "null"] }
         health_notes: { type: [string, "null"] }
-        last_seen_at: { type: [string, "null"], description: Trimmed server-side but not parsed or format-validated during confirmation. }
+        last_seen_at: { type: [string, "null"], format: date-time }
         last_seen_location: { type: string, minLength: 1 }
+        last_seen_point:
+          oneOf:
+            - $ref: "#/components/schemas/IntakeLocation"
+            - type: "null"
+          description: 家属确认的地图坐标，使用 GCJ-02。建案后保存为案件内的共享地点。
 
     ConfirmIntakeSessionResponse:
       type: object
@@ -4801,6 +4957,14 @@ components:
           properties:
             location_id: { type: string, minLength: 1 }
       properties:
+        map_area_id:
+          type: [string, "null"]
+          format: uuid
+          description: 同案已批准、未关联任务的计划搜索区域。与 map_area_expected_version 一起提供时，任务创建与区域关联在同一事务完成。
+        map_area_expected_version:
+          type: [integer, "null"]
+          minimum: 1
+          description: 区域当前版本。版本冲突时返回 409，任务及区域关联均不提交。
         location_id:
           type: [string, "null"]
           description: Optional authorized same-case location reference; do not supply conflicting inline position values.
@@ -5066,11 +5230,132 @@ components:
     CaseMapView:
       type: object
       additionalProperties: false
-      required: [items]
+      required: [items, areas]
       properties:
         items:
           type: array
           items: { $ref: "#/components/schemas/CaseMapItem" }
+        areas:
+          type: array
+          description: 当前账号可查看的未归档地图标注。审核中的排查范围仅对指挥和提交人可见。
+          items: { $ref: "#/components/schemas/CaseMapArea" }
+
+    CaseMapAreaShape:
+      type: string
+      enum: [polygon, point, polyline, circle]
+
+    MapAreaVertexInput:
+      type: object
+      additionalProperties: false
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+
+    MapAreaVertex:
+      type: object
+      additionalProperties: false
+      required: [vertex_order, latitude, longitude]
+      properties:
+        vertex_order: { type: integer, minimum: 0 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+
+    CaseMapArea:
+      type: object
+      additionalProperties: false
+      required: [id, case_id, area_type, shape, radius_meters, status, title, description, task_id, clue_id, created_by_user_id, reviewed_by_user_id, reviewed_at, review_reason, archived_at, version, vertices, starts_at, ends_at, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        case_id: { type: string, format: uuid }
+        area_type: { type: string, enum: [search, searched, risk, rally] }
+        shape: { $ref: "#/components/schemas/CaseMapAreaShape" }
+        radius_meters: { type: [number, "null"], exclusiveMinimum: 0 }
+        status: { type: string, enum: [candidate, pending_review, approved, rejected, archived] }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        task_id: { type: [string, "null"], format: uuid }
+        clue_id: { type: [string, "null"], format: uuid }
+        created_by_user_id: { type: string, format: uuid }
+        reviewed_by_user_id: { type: [string, "null"], format: uuid }
+        reviewed_at: { type: [string, "null"], format: date-time }
+        review_reason:
+          type: [string, "null"]
+          description: 指挥与提交人可读取的审核说明。
+        archived_at: { type: [string, "null"], format: date-time }
+        version: { type: integer, minimum: 1 }
+        vertices:
+          type: array
+          items: { $ref: "#/components/schemas/MapAreaVertex" }
+        starts_at: { type: [string, "null"] }
+        ends_at: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateCaseMapAreaRequest:
+      type: object
+      additionalProperties: false
+      required: [area_type, title, vertices]
+      properties:
+        area_type: { type: string, enum: [search, searched, risk, rally] }
+        shape:
+          $ref: "#/components/schemas/CaseMapAreaShape"
+          default: polygon
+        radius_meters:
+          type: [number, "null"]
+          exclusiveMinimum: 0
+          description: 仅 circle 必须提供半径，单位为米。
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: [string, "null"] }
+        vertices:
+          type: array
+          minItems: 1
+          maxItems: 200
+          description: point 或 circle 恰需一个点，polyline 至少两个不同点，polygon 至少三个不同点。circle 中该点为圆心。
+          items: { $ref: "#/components/schemas/MapAreaVertexInput" }
+        task_id: { type: [string, "null"], format: uuid, description: 同案任务的 ID。志愿者上报排查范围时必填。 }
+        clue_id: { type: [string, "null"], format: uuid, description: 同案线索的 ID。 }
+        starts_at: { type: [string, "null"] }
+        ends_at: { type: [string, "null"] }
+
+    UpdateCaseMapAreaRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, area_type, title, vertices]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        area_type: { type: string, enum: [search, searched, risk, rally] }
+        shape:
+          $ref: "#/components/schemas/CaseMapAreaShape"
+          description: 省略时沿用原几何类型及圆形半径。
+        radius_meters:
+          type: [number, "null"]
+          exclusiveMinimum: 0
+          description: 仅 circle 使用半径，单位为米。
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: [string, "null"] }
+        vertices:
+          type: array
+          minItems: 1
+          maxItems: 200
+          description: point 或 circle 恰需一个点，polyline 至少两个不同点，polygon 至少三个不同点。circle 中该点为圆心。
+          items: { $ref: "#/components/schemas/MapAreaVertexInput" }
+        task_id: { type: [string, "null"], format: uuid }
+        clue_id: { type: [string, "null"], format: uuid }
+        starts_at: { type: [string, "null"], description: 省略或传 null 时保留原值。 }
+        ends_at: { type: [string, "null"], description: 省略或传 null 时保留原值。 }
+
+    ReviewCaseMapAreaRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, action, reason]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        action:
+          type: string
+          enum: [approve, reject, return, archive]
+          description: reject 和 return 都将标注退回给提交人重新编辑。
+        reason: { type: string, minLength: 1 }
 
     CaseMapItem:
       type: object
@@ -5092,6 +5377,7 @@ components:
         source: { type: string }
         occurred_at: { type: [string, "null"], format: date-time }
         reported_at: { type: [string, "null"], format: date-time }
+        notes: { type: string, description: 当前角色有权查看的补充备注 }
         review_status: { type: string }
         related_task_id: { type: [string, "null"] }
         updated_at: { type: string, format: date-time }
@@ -5205,6 +5491,9 @@ components:
           minLength: 1
           maxLength: 1000
           description: Mandatory human review rationale retained in the audit trail.
+        location_id:
+          type: [string, "null"]
+          description: 接受草稿时可引用同案已有地点。
         candidate:
           allOf: [{ $ref: "#/components/schemas/ClueDraftCandidate" }]
           description: >-
@@ -5596,7 +5885,9 @@ components:
         event_id: { type: string, format: uuid }
         space_id: { type: string, format: uuid }
         case_id: { type: string, format: uuid }
-        event_type: { type: string }
+        event_type:
+          type: string
+          description: map.updated 表示应重新获取案件地图。事件负载不携带地图几何或审核说明。
         version: { type: integer, minimum: 1 }
         occurred_at: { type: string, format: date-time }
         visibility_scope: { type: string, enum: [space_members, commanders, self] }

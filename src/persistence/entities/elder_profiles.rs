@@ -16,6 +16,7 @@ pub struct Model {
     pub health_notes: Option<String>,
     pub last_seen_at: Option<String>,
     pub last_seen_location: Option<String>,
+    pub last_seen_location_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mobility_notes: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -499,6 +499,7 @@ pub async fn update_elder_profile(
         let value = trim_optional(Some(value));
         if previous.last_seen_location != value {
             active.last_seen_location = Set(value);
+            active.last_seen_location_id = Set(None);
             changed_fields.push("last_seen_location");
         }
     }
@@ -1069,21 +1070,30 @@ impl TryFrom<ClueTimelineQuery> for ValidatedClueTimelineQuery {
     }
 }
 
-pub async fn add_case_member(
+pub async fn find_case_member_candidate(
     db: &DatabaseConnection,
     auth: &AuthenticatedUser,
     case_id: &str,
-    request: AddCaseMemberRequest,
-) -> Result<CaseMemberResponse, ApiError> {
+    request: &AddCaseMemberRequest,
+) -> Result<serde_json::Value, ApiError> {
+    let (target, _, _) = validate_case_member_candidate(db, auth, case_id, request).await?;
+    Ok(json!({ "email": target.email, "display_name": target.display_name }))
+}
+
+async fn validate_case_member_candidate<C: ConnectionTrait>(
+    db: &C,
+    auth: &AuthenticatedUser,
+    case_id: &str,
+    request: &AddCaseMemberRequest,
+) -> Result<(users::Model, AccountType, Vec<GlobalCapability>), ApiError> {
     let requested_case_role = request.case_role;
     let email = request.email.trim().to_lowercase();
     if email.is_empty() || email.len() > 320 || !email.contains('@') {
         return Err(ApiError::Validation("email is invalid".to_owned()));
     }
 
-    let transaction = db.begin().await?;
     let acting_case_role = require_case_role(
-        &transaction,
+        db,
         &auth.id,
         case_id,
         &[CaseRole::Family, CaseRole::Commander],
@@ -1099,7 +1109,7 @@ pub async fn add_case_member(
     let target = users::Entity::find()
         .filter(users::Column::Email.eq(&email))
         .filter(users::Column::Status.eq("active"))
-        .one(&transaction)
+        .one(db)
         .await?
         .ok_or_else(|| ApiError::NotFound("active user was not found".to_owned()))?;
     let target_account_type = account_type_from_database(&target.account_type)?;
@@ -1108,7 +1118,7 @@ pub async fn add_case_member(
             "learning-only accounts cannot be assigned to cases".to_owned(),
         ));
     }
-    let target_global_capabilities = global_capabilities_for_user(&transaction, &target.id).await?;
+    let target_global_capabilities = global_capabilities_for_user(db, &target.id).await?;
     if matches!(
         requested_case_role,
         CaseRole::Commander | CaseRole::Volunteer
@@ -1124,7 +1134,7 @@ pub async fn add_case_member(
     if case_memberships::Entity::find()
         .filter(case_memberships::Column::CaseId.eq(case_id))
         .filter(case_memberships::Column::UserId.eq(&target.id))
-        .one(&transaction)
+        .one(db)
         .await?
         .is_some()
     {
@@ -1132,6 +1142,20 @@ pub async fn add_case_member(
             "user is already a member of this case".to_owned(),
         ));
     }
+
+    Ok((target, target_account_type, target_global_capabilities))
+}
+
+pub async fn add_case_member(
+    db: &DatabaseConnection,
+    auth: &AuthenticatedUser,
+    case_id: &str,
+    request: AddCaseMemberRequest,
+) -> Result<CaseMemberResponse, ApiError> {
+    let requested_case_role = request.case_role;
+    let transaction = db.begin().await?;
+    let (target, target_account_type, target_global_capabilities) =
+        validate_case_member_candidate(&transaction, auth, case_id, &request).await?;
 
     insert_membership(
         &transaction,
@@ -1465,6 +1489,7 @@ pub(crate) async fn insert_case_records<C: ConnectionTrait>(
         health_notes: Set(trim_optional(request.health_notes.clone())),
         last_seen_at: Set(trim_optional(request.last_seen_at.clone())),
         last_seen_location: Set(trim_optional(request.last_seen_location.clone())),
+        last_seen_location_id: Set(None),
         mobility_notes: Set(request.mobility_notes.clone()),
         transportation_ability: Set(request.transportation_ability.clone()),
         frequent_locations: Set(request.frequent_locations.clone()),

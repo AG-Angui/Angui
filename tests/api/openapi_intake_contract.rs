@@ -287,7 +287,8 @@ fn intake_openapi_contract_covers_draft_provenance_assessments_and_confirmation(
 
     let confirmed_profile = schema("ConfirmedIntakeProfile");
     assert!(confirmed_profile.contains("required: [display_name, last_seen_location]"));
-    assert!(!confirmed_profile.contains("format: date-time"));
+    assert!(confirmed_profile.contains("format: date-time"));
+    assert!(confirmed_profile.contains("last_seen_point:"));
     assert_schema_contains(
         "ConfirmIntakeSessionResponse",
         &[

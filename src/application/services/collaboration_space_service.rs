@@ -1,4 +1,5 @@
 use chrono::{SecondsFormat, Utc};
+use sea_orm::sea_query::{Expr, ExprTrait};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, IntoActiveModel, QueryFilter,
     QueryOrder, QuerySelect, Set, TransactionTrait,
@@ -441,25 +442,38 @@ pub async fn list_events(
         || require_case_role(db, &auth.id, &space.case_id, &[CaseRole::Commander])
             .await
             .is_ok();
-    let own_member_id = own_member.map(|member| member.user_id);
-    space_events::Entity::find()
-        .filter(space_events::Column::SpaceId.eq(space_id))
-        .filter(space_events::Column::Version.gt(after_version))
-        .order_by_asc(space_events::Column::Version)
-        .limit(200)
-        .all(db)
-        .await?
-        .into_iter()
-        .filter(|event| {
-            event.visibility_scope == "space_members"
+    const PAGE_SIZE: usize = 200;
+    let mut cursor = after_version;
+    let mut visible_events = Vec::new();
+    while cursor < space.next_event_version && visible_events.len() < PAGE_SIZE {
+        let batch = space_events::Entity::find()
+            .filter(space_events::Column::SpaceId.eq(space_id))
+            .filter(space_events::Column::Version.gt(cursor))
+            .filter(space_events::Column::Version.lte(space.next_event_version))
+            .order_by_asc(space_events::Column::Version)
+            .limit(PAGE_SIZE as u64)
+            .all(db)
+            .await?;
+        let Some(last) = batch.last() else {
+            break;
+        };
+        cursor = last.version;
+        for event in batch {
+            if event.visibility_scope == "space_members"
                 || (event.visibility_scope == "commanders" && is_commander)
                 || (event.visibility_scope == "self"
-                    && own_member_id
+                    && own_member
                         .as_ref()
-                        .is_some_and(|id| event_targets_user(event, id)))
-        })
-        .map(event_response)
-        .collect()
+                        .is_some_and(|member| event_targets_user(&event, &member.user_id)))
+            {
+                visible_events.push(event_response(event)?);
+                if visible_events.len() == PAGE_SIZE {
+                    break;
+                }
+            }
+        }
+    }
+    Ok(visible_events)
 }
 
 /// Authorizes a realtime connection without exposing the internal membership
@@ -514,6 +528,46 @@ pub async fn publish_realtime_signal(
     )
     .await?;
     transaction.commit().await?;
+    Ok(())
+}
+
+pub(crate) async fn publish_map_update(
+    db: &impl sea_orm::ConnectionTrait,
+    case_id: &str,
+    broadcast: bool,
+    recipients: impl IntoIterator<Item = String>,
+    timestamp: &str,
+) -> Result<(), ApiError> {
+    let spaces = collaboration_spaces::Entity::find()
+        .filter(collaboration_spaces::Column::CaseId.eq(case_id))
+        .filter(collaboration_spaces::Column::Status.eq("active"))
+        .all(db)
+        .await?;
+    let recipients = recipients.into_iter().collect::<Vec<_>>();
+    for space in spaces {
+        let scope = if broadcast { "space_members" } else { "commanders" };
+        publish_event(db, &space, "map.updated", scope, json!({}), timestamp).await?;
+        if !broadcast && !recipients.is_empty() {
+            let members = space_members::Entity::find()
+                .filter(space_members::Column::SpaceId.eq(&space.id))
+                .filter(space_members::Column::Role.eq("volunteer"))
+                .filter(space_members::Column::Status.eq("active"))
+                .filter(space_members::Column::UserId.is_in(recipients.iter()))
+                .all(db)
+                .await?;
+            for member in members {
+                publish_event(
+                    db,
+                    &space,
+                    "map.updated",
+                    "self",
+                    json!({"user_id": member.user_id}),
+                    timestamp,
+                )
+                .await?;
+            }
+        }
+    }
     Ok(())
 }
 
@@ -1483,10 +1537,19 @@ async fn publish_event<C: sea_orm::ConnectionTrait>(
     payload: Value,
     timestamp: &str,
 ) -> Result<(), ApiError> {
-    let version = space.next_event_version + 1;
-    let mut active = space.clone().into_active_model();
-    active.next_event_version = Set(version);
-    active.update(db).await?;
+    collaboration_spaces::Entity::update_many()
+        .filter(collaboration_spaces::Column::Id.eq(&space.id))
+        .col_expr(
+            collaboration_spaces::Column::NextEventVersion,
+            Expr::col(collaboration_spaces::Column::NextEventVersion).add(1),
+        )
+        .exec(db)
+        .await?;
+    let version = collaboration_spaces::Entity::find_by_id(&space.id)
+        .one(db)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("collaboration space was not found".to_owned()))?
+        .next_event_version;
     let event = space_events::ActiveModel {
         id: Set(new_id()),
         space_id: Set(space.id.clone()),

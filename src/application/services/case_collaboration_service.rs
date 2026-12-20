@@ -34,7 +34,8 @@ use crate::{
     services::{case_service, case_summary_service, task_service},
 };
 
-const DRAFT_TEMPLATE_VERSION: &str = "case-summary-rule-v1";
+const DRAFT_TEMPLATE_VERSION: &str = "case-summary-rule-v2";
+const AI_SUMMARY_TEMPLATE_VERSION: &str = "case-summary-ai-v2";
 const ARCHIVE_DRAFT_TEMPLATE_VERSION: &str = "case-archive-safe-metadata-v1";
 const POI_SELECTION_TOKEN_TTL_SECONDS: i64 = 5 * 60;
 
@@ -1376,12 +1377,12 @@ pub async fn create_summary_draft(
                 data_level: DataLevel::Internal,
                 purpose: AiPurpose::CaseSummaryDraft,
                 data_region: "CN".to_owned(),
-                system_instruction: Some("Return a concise case-summary draft. Keep unverified information explicitly unverified and do not make location conclusions or task decisions.".to_owned()),
+                system_instruction: Some("撰写简洁的简体中文案件摘要草稿。使用约定的 JSON 字段名。需要逐字引用已授权的线索时保留原文；其余内容使用简体中文。明确标注待核实信息，不推断所在位置，不替指挥人员作任务决策。".to_owned()),
                 output_schema: Some(summary_candidate_schema()),
                 output_schema_name: Some("case_summary_candidate".to_owned()),
                 input,
                 requested_output_tokens: 800,
-                template_version: "case-summary-ai-v1".to_owned(),
+                template_version: AI_SUMMARY_TEMPLATE_VERSION.to_owned(),
                 input_scope_reference: "authorized_case_summary_inputs".to_owned(),
                 redaction_policy_version: "case-summary-v1".to_owned(),
             };
@@ -1446,7 +1447,7 @@ pub async fn create_summary_draft(
         content: Set(content),
         source_scope_json: Set(scope),
         template_version: Set(if provider_model.is_some() {
-            "case-summary-ai-v1".to_owned()
+            AI_SUMMARY_TEMPLATE_VERSION.to_owned()
         } else {
             DRAFT_TEMPLATE_VERSION.to_owned()
         }),
@@ -1972,7 +1973,7 @@ fn haversine_meters(origin: Coordinate, destination: Coordinate) -> u64 {
 }
 fn deterministic_draft_content(summary: &crate::models::CaseSummaryResponse) -> String {
     format!(
-        "Draft for commander review. Only confirmed information is factual. Confirmed clues: {}. Pending verification: {}. Safety reminders: {}",
+        "供指挥人员审核。已确认线索：{} 条。待核实线索：{} 条。安全提示：{}",
         summary.confirmed_clues.len(),
         summary.pending_verification.len(),
         summary.safety_reminders.join(" ")
@@ -2057,12 +2058,19 @@ fn validate_summary_candidate(
                 .iter()
                 .all(|item| !item.trim().is_empty() && item.chars().count() <= 500)
     };
+    let contains_chinese =
+        |text: &str| text.chars().any(|ch| matches!(ch, '\u{3400}'..='\u{9fff}'));
     if !bounded(&candidate.confirmed_information)
         || !bounded(&candidate.pending_verification)
         || !bounded(&candidate.excluded_directions)
         || !bounded(&candidate.safety_reminders)
-        || candidate.uncertainty_notice.trim().is_empty()
+        || !contains_chinese(&candidate.uncertainty_notice)
         || candidate.uncertainty_notice.chars().count() > 500
+        || !candidate
+            .excluded_directions
+            .iter()
+            .chain(&candidate.safety_reminders)
+            .all(|item| contains_chinese(item))
     {
         return Err(());
     }
@@ -2078,7 +2086,7 @@ fn validate_summary_candidate(
         return Err(());
     }
     Ok(format!(
-        "Confirmed information:\n- {}\n\nPending verification:\n- {}\n\nExcluded directions:\n- {}\n\nSafety reminders:\n- {}\n\nUncertainty notice: {}",
+        "已确认信息\n- {}\n\n待核实信息\n- {}\n\n已排除方向\n- {}\n\n安全提示\n- {}\n\n不确定性说明：{}",
         candidate.confirmed_information.join("\n- "),
         candidate.pending_verification.join("\n- "),
         candidate.excluded_directions.join("\n- "),
@@ -2410,12 +2418,13 @@ pub async fn review_clue_draft(
     )
     .await?;
     if action == "accept" {
+        let uses_shared_location = request.location_id.is_some();
         let promoted = case_service::create_clue_in_transaction(
             &transaction,
             auth,
             case_id,
             CreateClueRequest {
-                location_id: None,
+                location_id: request.location_id,
                 source: candidate
                     .source_text
                     .clone()
@@ -2430,11 +2439,13 @@ pub async fn review_clue_draft(
                 source_type: Some(existing.source_type.clone()),
                 raw_record_reference: existing.raw_record_reference.clone(),
                 occurred_at: candidate.occurred_at.clone(),
-                location_text: candidate.location_text.clone(),
-                location_precision: candidate
-                    .location_text
-                    .as_ref()
-                    .map(|_| "approximate".to_owned()),
+                location_text: if uses_shared_location {
+                    None
+                } else {
+                    candidate.location_text.clone()
+                },
+                location_precision: (!uses_shared_location && candidate.location_text.is_some())
+                    .then(|| "approximate".to_owned()),
                 location_kind: None,
                 longitude: None,
                 latitude: None,
