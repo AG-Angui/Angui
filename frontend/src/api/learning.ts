@@ -48,7 +48,7 @@ export interface LearningAnswer {
   score: number;
   max_score: number;
   explanation: string;
-  source: LearningSource;
+  source: { resource_id: string; title: string; version: number };
 }
 export interface LearningAnswerHistory {
   id: string;
@@ -62,7 +62,7 @@ export interface LearningAnswerHistory {
     prompt?: string;
     explanation?: string;
     version?: number;
-  };
+  } | null;
   created_at: string;
 }
 export interface LearningProgress {
@@ -515,10 +515,11 @@ export const downloadKnowledgeAttachment = (
   token: string,
   itemId: string,
   attachmentId: string,
+  options: RequestInit = {},
 ) =>
   apiBlobRequest(
     `/admin/knowledge-items/${itemId}/attachments/${attachmentId}`,
-    {},
+    options,
     token,
   );
 export const createKnowledgeItem = (
@@ -584,6 +585,10 @@ export const transitionKnowledgeItem = (
     { method: "POST", body: JSON.stringify({ reason }) },
     token,
   );
+// This endpoint reads knowledge_items, NOT legacy learning_resources.
+export const getLearningKnowledge = (token: string, itemId: string) =>
+  apiRequest<KnowledgeSearchResult>(`/learning/resources/${encodeURIComponent(itemId)}`, {}, token);
+
 export const searchLearningKnowledge = (
   token: string,
   filters: { query?: string; category_id?: string; tag?: string } = {},
