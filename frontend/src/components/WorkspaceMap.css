@@ -1,0 +1,152 @@
+﻿.workspace-map {
+  --map-accent: #006e65;
+  --map-accent-hover: #00544e;
+  --map-tint: #edf6f3;
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--surface);
+}
+.workspace-map-toolbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid var(--separator);
+  font-size: 12px;
+}
+.workspace-map-toolbar button, .workspace-map-toolbar summary, .workspace-map-toolbar select,
+.workspace-map-tool-card button, .workspace-map-tool-card select {
+  min-height: 34px;
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: var(--surface);
+}
+.workspace-map-toolbar button, .workspace-map-toolbar summary, .workspace-map-tool-card button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.workspace-map-toolbar button:hover:not(:disabled), .workspace-map-toolbar summary:hover, .workspace-map-toolbar button[aria-pressed=true],
+.workspace-map-tool-card button:hover:not(:disabled) { border-color: var(--map-accent); background: var(--map-tint); color: var(--map-accent); }
+.workspace-map-toolbar button:disabled, .workspace-map-tool-card button:disabled, .map-area-actions button:disabled { cursor: default; opacity: .5; }
+.workspace-map-toolbar .workspace-map-draw-primary, .workspace-map-tool-card .workspace-map-draw-primary, .map-area-actions .map-area-primary {
+  border-color: var(--map-accent);
+  background: var(--map-accent);
+  color: white;
+}
+.workspace-map-toolbar .workspace-map-draw-primary:hover:not(:disabled),
+.workspace-map-tool-card .workspace-map-draw-primary:hover:not(:disabled),
+.map-area-actions .map-area-primary:hover:not(:disabled) { border-color: var(--map-accent-hover); background: var(--map-accent-hover); color: white; }
+.workspace-map-shape-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.workspace-map-layer-menu, .workspace-map-area-list, .workspace-map-location-details { position: relative; }
+.workspace-map-layer-menu summary, .workspace-map-area-list summary { list-style: none; }
+.workspace-map-layer-menu summary::-webkit-details-marker, .workspace-map-area-list summary::-webkit-details-marker { display: none; }
+.workspace-map-layer-options, .workspace-map-area-list > div, .workspace-map-location-details > div {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+  min-width: max-content;
+  padding: 10px;
+  border: 1px solid var(--separator);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px #14373324;
+}
+.workspace-map-layer-options { top: calc(100% + 5px); left: 0; }
+.workspace-map-layer-options label { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 28px; }
+.workspace-map-layer-options label:has(select) { justify-content: space-between; }
+.workspace-map-layer-options i, .workspace-map-area-list i { width: 8px; height: 8px; flex: none; border-radius: 50%; }
+.workspace-map-stage { position: relative; min-height: 220px; min-width: 0; flex: 1; isolation: isolate; background: var(--map-tint); }
+.workspace-map-canvas { position: absolute; inset: 0; }
+.workspace-map-canvas.is-drawing, .workspace-map-canvas.is-drawing .amap-maps { cursor: crosshair; }
+.workspace-map-fallback { position: absolute; inset: 0; overflow-y: auto; padding: 16px; }
+.workspace-map-message { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.workspace-map-message svg { flex: none; color: var(--map-accent); }
+.workspace-location-list { display: grid; gap: 8px; }
+.workspace-location-list > button { display: grid; gap: 4px; width: 100%; padding: 12px; border: 1px solid var(--separator); border-radius: 8px; background: var(--surface); text-align: left; overflow-wrap: anywhere; font-size: 13px; }
+.workspace-location-list > button[aria-pressed=true] { border-color: var(--map-accent); background: var(--map-tint); box-shadow: inset 3px 0 var(--map-accent); }
+.workspace-location-list span, .workspace-location-list small { color: var(--muted); font-size: 12px; }
+.workspace-map-footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; flex: none; min-height: 34px; padding: 4px 10px; border-top: 1px solid var(--separator); }
+.workspace-map-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: var(--muted); }
+.workspace-map-area-list { font-size: 12px; }
+.workspace-map-area-list summary, .workspace-map-location-details summary { cursor: pointer; color: var(--map-accent); font-weight: 650; }
+.workspace-map-area-list > div, .workspace-map-location-details > div { bottom: calc(100% + 5px); max-height: min(200px, 42vh); max-width: min(320px, 78vw); min-width: min(250px, 78vw); overflow: auto; }
+.workspace-map-area-list > div { right: 0; }
+.workspace-map-area-list button { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; text-align: left; }
+.workspace-map-area-list button:hover { background: var(--map-tint); }
+.workspace-map-area-list button strong, .workspace-map-area-list button small { display: block; }
+.workspace-map-area-list button strong { overflow-wrap: anywhere; }
+.workspace-map-area-list button small { color: var(--muted); }
+.workspace-map-area-list button > :last-child { margin-left: auto; white-space: nowrap; }
+.workspace-map-location-details { flex: none; padding: 5px 10px; font-size: 12px; }
+.workspace-map-location-details > div { left: 8px; font-size: 13px; }
+.workspace-map-notice { margin: 0; padding: 6px 10px; color: var(--map-accent); font-size: 12px; }
+.workspace-map-controls { position: absolute; z-index: 1; right: 10px; bottom: 28px; display: grid; gap: 1px; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px #19353424; }
+.workspace-map-controls button { display: grid; place-items: center; width: 38px; height: 38px; background: var(--surface); color: var(--foreground); }
+.workspace-map-controls button:disabled { color: var(--muted); }
+.workspace-map-marker { max-width: 185px; min-height: 32px; padding: 4px 8px; border: 2px solid var(--map-accent); border-radius: 20px; background: var(--surface); color: var(--foreground); font-size: 12px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.workspace-map-marker.is-selected { background: var(--map-tint); outline: 3px solid var(--map-accent); outline-offset: 2px; }
+.workspace-map-marker.marker-task { border-radius: 6px; }
+.workspace-map-marker.marker-last_seen { border-width: 3px; }
+.workspace-map-marker.marker-clue, .workspace-map-marker.marker-location_clue { border-color: #b95420; }
+.workspace-map-vertex { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 3px; border: 2px solid white; border-radius: 50%; background: var(--map-accent); color: white; font-size: 11px; box-shadow: 0 1px 5px #19353472; cursor: move; }
+.workspace-map-loading, .workspace-map-tool-card { position: absolute; z-index: 1; inset: 10px 58px auto 10px; margin: 0; padding: 10px; background: var(--surface); border: 1px solid var(--separator); border-radius: 10px; font-size: 12px; color: var(--muted); }
+.workspace-map-tool-card { inset: auto 58px 26px 10px; width: fit-content; max-width: calc(100% - 68px); color: var(--foreground); box-shadow: 0 2px 8px #19353424; }
+.workspace-map-tool-card > div { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.workspace-map-tool-card > div:first-child { justify-content: space-between; }
+.workspace-map-tool-card label { display: flex; align-items: center; gap: 8px; }
+.workspace-map-tool-card p { margin: 3px 0 8px; color: var(--muted); }
+.workspace-map-tool-actions { justify-content: flex-end; }
+.workspace-map button:focus-visible, .workspace-map select:focus-visible, .workspace-map summary:focus-visible, .map-area-panel :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.map-area-panel { display: grid; gap: 12px; font-size: 14px; }
+.map-area-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.map-area-panel :is(dl, p) { margin: 0; }
+.map-area-panel dl > div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--separator); }
+.map-area-panel dt, .map-area-panel small { color: var(--muted); }
+.map-area-panel dd { margin: 0; overflow-wrap: anywhere; }
+.map-area-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.map-area-tags > * { padding: 4px 8px; border-radius: 20px; background: var(--map-tint); color: var(--map-accent); font-size: 12px; }
+.workspace-map [data-status=candidate], .workspace-map [data-status=pending_review] { color: #8c4311; }
+.workspace-map [data-status=rejected] { color: #9e342a; }
+.workspace-map [data-status=approved] { color: var(--map-accent); }
+.map-area-coordinate-list ol { list-style: decimal inside; max-height: 110px; overflow: auto; }
+.map-area-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.workspace-map .map-area-actions button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.map-area-form label, .map-area-review label { display: grid; gap: 4px; font-weight: 650; }
+.map-area-form :is(input, select, textarea), .map-area-review textarea {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px;
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-weight: 400;
+}
+.map-area-review { display: grid; gap: 8px; }
+.map-area-panel [role=alert] { color: #9e342a; }
+@media(max-width:767px) {
+  .workspace-map-toolbar button, .workspace-map-toolbar summary, .workspace-map-toolbar select, .workspace-map-controls button, .workspace-map-tool-card button { min-height: 44px; }
+  .workspace-map-area-list summary, .workspace-map-area-list button, .workspace-map-location-details summary { min-height: 38px; padding-block: 8px; }
+  .workspace-map-stage { min-height: 230px; }
+  .workspace-map-controls button { width: 44px; }
+  .map-area-form :is(input, select, textarea), .map-area-review textarea { font-size: 16px; }
+}

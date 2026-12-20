@@ -6,7 +6,7 @@
 declare global {
   interface Window {
     _AMapSecurityConfig?: {
-      securityJsCode: string;
+      securityJsCode?: string;
       serviceHost?: string;
     };
     AMap?: typeof AMap;
@@ -19,6 +19,9 @@ export namespace AMap {
     constructor(lng: number, lat: number);
     lng: number;
     lat: number;
+  }
+  interface MapMouseEvent {
+    lnglat: LngLat;
   }
 
   class Bounds {
@@ -52,6 +55,8 @@ export namespace AMap {
     add(overlay: Overlay | Overlay[]): void;
     remove(overlay: Overlay | Overlay[]): void;
     clearMap(): void;
+    addLayer(layer: TileLayer): void;
+    removeLayer(layer: TileLayer): void;
 
     // 事件
     on(event: string, handler: (event: any) => void): void;
@@ -70,6 +75,7 @@ export namespace AMap {
     offset?: Pixel;
     anchor?: string;
     draggable?: boolean;
+    bubble?: boolean;
     extData?: any;
   }
 
@@ -81,6 +87,34 @@ export namespace AMap {
     setContent(content: string | HTMLElement): void;
     setExtData(data: any): void;
     getExtData(): any;
+  }
+
+  interface ShapeStyle {
+    strokeColor?: string;
+    fillColor?: string;
+    fillOpacity?: number;
+    strokeWeight?: number;
+    strokeStyle?: "solid" | "dashed";
+    zIndex?: number;
+    bubble?: boolean;
+  }
+
+  class Polygon extends Overlay {
+    constructor(options: ShapeStyle & { path: Array<[number, number]> });
+  }
+
+  class Polyline extends Overlay {
+    constructor(options: ShapeStyle & { path: Array<[number, number]> });
+  }
+
+  class Circle extends Overlay {
+    constructor(options: ShapeStyle & { center: [number, number]; radius: number });
+  }
+
+  class TileLayer {}
+  namespace TileLayer {
+    class Satellite extends TileLayer { constructor(); }
+    class RoadNet extends TileLayer { constructor(); }
   }
 
   // 图标类

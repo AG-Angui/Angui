@@ -11,8 +11,15 @@ type AmapMap = {
     avoid?: number[],
   ): void;
   setCenter(position: [number, number]): void;
+  setZoom(zoom: number): void;
+  on(event: "dragstart" | "zoomstart", listener: () => void): void;
 };
-type AmapMarker = { setMap(map: AmapMap | null): void };
+type AmapMarker = {
+  setMap(map: AmapMap | null): void;
+  setPosition(position: [number, number]): void;
+  setTitle(title: string): void;
+  setLabel(label: { content: string; direction: string }): void;
+};
 type AmapApi = {
   Map: new (
     element: HTMLDivElement,
@@ -62,18 +69,15 @@ export function CollaborationSpaceMap({
   locations: SpaceLocation[];
 }) {
   const element = useRef<HTMLDivElement | null>(null);
-  const map = useRef<AmapMap | null>(null);
-  const markers = useRef<AmapMarker[]>([]);
+  const [mapState, setMapState] = useState<{ api: AmapApi; map: AmapMap } | null>(null);
+  const markers = useRef(new Map<string, { marker: AmapMarker; position: [number, number]; name: string }>());
+  const hasViewport = useRef(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
     let cancelled = false;
-    if (!element.current) return undefined;
-    const latestByUser = new Map(
-      locations.map((location) => [location.user_id, location]),
-    );
-    const activeMembers = members.filter(
-      (member) => member.status === "active",
-    );
+    let instance: AmapMap | undefined;
+    const mountedMarkers = markers.current;
+    hasViewport.current = false;
     void loadAmap()
       .then((api) => {
         if (
@@ -83,27 +87,14 @@ export function CollaborationSpaceMap({
           !document.contains(element.current)
         )
           return;
-        const first = locations[0];
-        const nextMap = new api.Map(element.current, {
-          center: first
-            ? [first.longitude, first.latitude]
-            : [116.397428, 39.90923],
-          zoom: first ? 13 : 5,
+        instance = new api.Map(element.current, {
+          center: [116.397428, 39.90923],
+          zoom: 5,
         });
-        map.current = nextMap;
-        markers.current = activeMembers.flatMap((member) => {
-          const location = latestByUser.get(member.user_id);
-          if (!location) return [];
-          const marker = new api.Marker({
-            position: [location.longitude, location.latitude],
-            title: member.display_name,
-            label: { content: member.display_name, direction: "top" },
-          });
-          marker.setMap(nextMap);
-          return [marker];
-        });
-        if (markers.current.length > 1)
-          nextMap.setFitView?.(markers.current, true, [40, 40, 40, 40]);
+        const preserveViewport = () => { hasViewport.current = true; };
+        instance.on("dragstart", preserveViewport);
+        instance.on("zoomstart", preserveViewport);
+        setMapState({ api, map: instance });
       })
       .catch((cause: unknown) => {
         if (!cancelled)
@@ -111,12 +102,58 @@ export function CollaborationSpaceMap({
       });
     return () => {
       cancelled = true;
-      markers.current.forEach((marker) => marker.setMap(null));
-      markers.current = [];
-      map.current?.destroy();
-      map.current = null;
+      mountedMarkers.forEach(({ marker }) => marker.setMap(null));
+      mountedMarkers.clear();
+      instance?.destroy();
     };
-  }, [locations, members]);
+  }, []);
+
+  useEffect(() => {
+    if (!mapState) return;
+    const { api, map } = mapState;
+    const locationsByUser = new Map(locations.map((location) => [location.user_id, location]));
+    const visible = new Set<string>();
+    for (const member of members) {
+      const location = locationsByUser.get(member.user_id);
+      if (member.status !== "active" || !location) continue;
+      const position: [number, number] = [location.longitude, location.latitude];
+      if (!position.every(Number.isFinite)) continue;
+      visible.add(member.user_id);
+      const name = member.display_name;
+      const label = { content: name, direction: "top" };
+      const existing = markers.current.get(member.user_id);
+      if (!existing) {
+        const marker = new api.Marker({ position, title: name, label });
+        marker.setMap(map);
+        markers.current.set(member.user_id, { marker, position, name });
+        continue;
+      }
+      if (position[0] !== existing.position[0] || position[1] !== existing.position[1]) {
+        existing.marker.setPosition(position);
+        existing.position = position;
+      }
+      if (name !== existing.name) {
+        existing.marker.setTitle(name);
+        existing.marker.setLabel(label);
+        existing.name = name;
+      }
+    }
+    for (const [userId, { marker }] of markers.current) {
+      if (visible.has(userId)) continue;
+      marker.setMap(null);
+      markers.current.delete(userId);
+    }
+    const first = markers.current.values().next().value;
+    if (!hasViewport.current && first) {
+      hasViewport.current = true;
+      if (markers.current.size > 1 && map.setFitView) {
+        map.setFitView([...markers.current.values()].map(({ marker }) => marker), true, [40, 40, 40, 40]);
+      } else {
+        map.setCenter(first.position);
+        map.setZoom(13);
+      }
+    }
+  }, [locations, members, mapState]);
 
   return (
     <div

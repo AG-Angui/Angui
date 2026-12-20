@@ -8,7 +8,7 @@ import {
 } from "./support";
 
 async function login(page: Page, email: string) {
-  await page.goto("/");
+  await page.goto("/login");
   await page.getByRole("button", { name: /家属 \/ 知情人/ }).click();
   const loginDialog = page.getByRole("dialog", { name: "家属 / 知情人登录" });
   await expect(loginDialog).toBeVisible();
@@ -37,8 +37,7 @@ test("a case created through the live API is visible only in its member workspac
   // session here so this case-visibility test cannot race the previous
   // account's asynchronous remote logout.
   const commanderToken = await tokenFor(request, accounts.commander);
-  await page.goto("/");
-  await page.evaluate((token) => {
+  await page.addInitScript((token) => {
     sessionStorage.clear();
     sessionStorage.setItem("angui.session.token", token);
   }, commanderToken);

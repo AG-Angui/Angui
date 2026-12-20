@@ -11,9 +11,10 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import {
   addCaseMember,
+  findCaseMemberCandidate,
   acceptCommandCase,
   applyForTask,
   createCasePlace,
@@ -96,6 +97,7 @@ import { ClueMapView } from "../components/ClueMapView";
 import { StatusTag, statusTone } from "../components/StatusTag";
 import { parseOptionalCoordinatePair } from "../coordinateInput";
 import { FamilyIntakeForm } from "./FamilyIntakeForm";
+import { CommandWorkspace } from "./CommandWorkspace";
 
 type WorkspaceMode = "family" | "commander" | "volunteer";
 type ReviewDraft = {
@@ -264,74 +266,12 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
   const canCreateCase = user?.account_type === "member";
   const isCommandCaseDetail = mode === "commander" && Boolean(routeCaseId);
 
+  if (!token) return <EmptyState title="请先登录" description="登录后才能查看已授权案件。" />;
+
   if (isCommandCaseDetail) {
     return (
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)]">
-          <aside className="lg:sticky lg:top-[88px] lg:self-start">
-            <nav
-              className="border border-slate-200 bg-white p-4"
-              aria-label="案件详情导航"
-            >
-              <Link
-                className="text-sm font-medium text-brand-700 hover:underline"
-                to="/command"
-              >
-                返回案件列表
-              </Link>
-              <div className="mt-5 border-y border-slate-200 py-4">
-                <span className="block text-xs text-slate-500">当前位置</span>
-                <strong className="mt-1 block text-sm text-slate-950">
-                  {detail?.elder_profile.display_name ?? "正在加载案件"}
-                </strong>
-                <span className="mt-1 block text-xs text-slate-500">
-                  {detail?.case_code ?? routeCaseId}
-                </span>
-                {detail && (
-                  <span className="mt-2 inline-block text-xs font-medium text-slate-700">
-                    {statusLabels[detail.status]}
-                  </span>
-                )}
-              </div>
-              <div className="mt-4 grid gap-1 text-sm">
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-tasks"
-                >
-                  任务与审核
-                </a>
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-map"
-                >
-                  地图视图
-                </a>
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-clues"
-                >
-                  态势与线索
-                </a>
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-profile"
-                >
-                  案件资料
-                </a>
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-members"
-                >
-                  协作与成员
-                </a>
-              </div>
-            </nav>
-          </aside>
-          <main
-            id="case-detail-content"
-            className="min-w-0 border border-slate-200 bg-white"
-          >
-            {isDetailLoading ? (
+      <div id="case-detail-content">
+            {isDetailLoading && detail?.id !== selectedId ? (
               <LoadingState label="正在加载案件详情" />
             ) : detailError ? (
               <ErrorState
@@ -339,26 +279,21 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
                 onRetry={() => selectedId && void loadDetail(selectedId)}
               />
             ) : detail && resourceConfiguration ? (
-              <CaseDetailView
+              detail.access_role === "commander" && token ? <CommandWorkspace
+                key={`${token}:${detail.id}`}
                 detail={detail}
-                resourceConfiguration={resourceConfiguration}
-                pendingCount={pendingCount}
-                onChanged={async (message) => {
-                  setNotice(message);
-                  await loadDetail(detail.id);
-                  await loadCases(detail.id);
-                }}
-              />
+                token={token}
+                onRefresh={() => void loadDetail(detail.id)}
+                tools={<CaseDetailView mode="tools" detail={detail} resourceConfiguration={resourceConfiguration} pendingCount={pendingCount} onChanged={async (message) => { setNotice(message); await loadDetail(detail.id); await loadCases(detail.id); }} />}
+              /> : <CaseDetailView detail={detail} resourceConfiguration={resourceConfiguration} pendingCount={pendingCount} onChanged={async (message) => { setNotice(message); await loadDetail(detail.id); }} />
             ) : null}
-          </main>
-        </div>
       </div>
     );
   }
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 lg:px-10 lg:py-10">
-      <header className="mb-6 flex min-h-14 flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
+      <header className="mb-6 flex min-h-14 flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-100 bg-brand-50 px-5 py-5 sm:px-6">
         <div>
           <span className="mb-1 block text-xs font-semibold text-slate-500">
             {copy.context}
@@ -368,7 +303,7 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
           </h1>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="ghost" onPress={() => void loadCases()}>
+          <Button size="sm" variant="ghost" className="min-h-11" onPress={() => void loadCases()}>
             <RefreshCw size={16} />
             刷新
           </Button>
@@ -376,6 +311,7 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
             <Button
               size="sm"
               variant="primary"
+              className="min-h-11"
               onPress={() => setShowCreate((value) => !value)}
             >
               <CirclePlus size={16} />
@@ -509,11 +445,13 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
 }
 
 function CaseDetailView({
+  mode = "full",
   detail,
   resourceConfiguration,
   pendingCount,
   onChanged,
 }: {
+  mode?: "full" | "tools";
   detail: CaseDetail;
   resourceConfiguration: CaseResourceConfiguration;
   pendingCount: number;
@@ -571,6 +509,8 @@ function CaseDetailView({
   const [nextStatus, setNextStatus] = useState<CaseStatus>(detail.status);
   const [statusReason, setStatusReason] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
+  const [memberCandidate, setMemberCandidate] = useState<{ email: string; display_name: string; caseId: string; role: CaseRole } | null>(null);
+  const [chosenMember, setChosenMember] = useState("");
   const [memberRole, setMemberRole] = useState<CaseRole>("volunteer");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -780,7 +720,7 @@ function CaseDetailView({
         <TaskBoard detail={detail} token={token} />
       )}
       <CaseCollaborationPanel detail={detail} token={token} />
-      <CaseSituationPanel detail={detail} token={token} />
+      {mode !== "tools" && <CaseSituationPanel detail={detail} token={token} />}
 
       <section
         id="case-profile"
@@ -953,19 +893,25 @@ function CaseDetailView({
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!token) return;
+                if (!token || !memberCandidate || chosenMember !== memberCandidate.email ||
+                    memberEmail.trim().toLowerCase() !== memberCandidate.email ||
+                    selectedMemberRole !== memberCandidate.role || detail.id !== memberCandidate.caseId) return;
                 void run(
                   "member",
                   () =>
                     addCaseMember(
                       token,
                       detail.id,
-                      memberEmail.trim(),
+                      chosenMember,
                       selectedMemberRole,
                     ),
                   "案件成员已添加",
                 ).then((succeeded) => {
-                  if (succeeded) setMemberEmail("");
+                  if (succeeded) {
+                    setMemberEmail("");
+                    setMemberCandidate(null);
+                    setChosenMember("");
+                  }
                 });
               }}
             >
@@ -975,7 +921,11 @@ function CaseDetailView({
                   type="email"
                   value={memberEmail}
                   maxLength={320}
-                  onChange={(event) => setMemberEmail(event.target.value)}
+                  onChange={(event) => {
+                    setMemberEmail(event.target.value);
+                    setMemberCandidate(null);
+                    setChosenMember("");
+                  }}
                   placeholder="成员邮箱"
                   fullWidth
                   required
@@ -984,19 +934,40 @@ function CaseDetailView({
                   aria-label="成员角色"
                   className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
                   value={selectedMemberRole}
-                  onChange={(event) =>
-                    setMemberRole(event.target.value as CaseRole)
-                  }
+                  onChange={(event) => {
+                    setMemberRole(event.target.value as CaseRole);
+                    setMemberCandidate(null);
+                    setChosenMember("");
+                  }}
                 >
                   <option value="family">家属</option>
                   <option value="commander">指挥</option>
                   {isCommander && <option value="volunteer">志愿者</option>}
                 </select>
+                <Button type="button" size="sm" variant="secondary"
+                  isDisabled={busy === "member" || !memberEmail.includes("@")}
+                  onPress={() => {
+                    if (!token) return;
+                    setChosenMember("");
+                    setMemberCandidate(null);
+                    void run("member", async () => {
+                      const candidate = await findCaseMemberCandidate(token, detail.id, memberEmail.trim(), selectedMemberRole);
+                      setMemberCandidate({ ...candidate, caseId: detail.id, role: selectedMemberRole });
+                    }, "请选择要添加的成员");
+                  }}>查找成员</Button>
+                {memberCandidate && memberCandidate.caseId === detail.id && memberCandidate.role === selectedMemberRole &&
+                    memberCandidate.email === memberEmail.trim().toLowerCase() && (
+                  <select aria-label="选择案件成员" value={chosenMember} onChange={(event) => setChosenMember(event.target.value)}
+                    className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm">
+                    <option value="">选择成员</option>
+                    <option value={memberCandidate.email}>{memberCandidate.display_name} · {memberCandidate.email}</option>
+                  </select>
+                )}
                 <Button
                   type="submit"
                   size="sm"
                   variant="secondary"
-                  isDisabled={busy === "member"}
+                  isDisabled={busy === "member" || !chosenMember}
                   isIconOnly
                   aria-label="添加案件成员"
                 >
@@ -1014,7 +985,7 @@ function CaseDetailView({
         </div>
       )}
 
-      <section
+      {mode !== "tools" && <section
         id="case-map"
         className="px-5 py-5 sm:px-6 border-b border-slate-200"
         aria-labelledby="map-title"
@@ -1028,7 +999,7 @@ function CaseDetailView({
         <div className="h-[600px]">
           <ClueMapView caseId={detail.id} token={token} />
         </div>
-      </section>
+      </section>}
 
       <section
         id="case-clues"
@@ -1508,6 +1479,8 @@ function CaseDetailView({
                   />
                 </Field>
                 <CaseLocationSelect
+                  caseId={detail.id}
+                  token={token}
                   locations={detail.clues.map((clue) => clue.location)}
                   value={clueLocationId}
                   onChange={(location) => {
@@ -1517,7 +1490,7 @@ function CaseDetailView({
                     setClueCoordinates(null);
                   }}
                 />
-                <LocationConfirmationPicker
+                {!clueLocationId && <LocationConfirmationPicker
                   onConfirm={(location) => {
                     setClueLocationId("");
                     setClueLocation(location.address);
@@ -1533,7 +1506,7 @@ function CaseDetailView({
                     setClueLocationPrecision("");
                     setClueCoordinates(null);
                   }}
-                />
+                />}
               </div>
               <div className="space-y-3">
                 <Field label="来源类型">
@@ -1561,6 +1534,7 @@ function CaseDetailView({
                 <Field label="地点">
                   <Input
                     value={clueLocation}
+                    disabled={!!clueLocationId}
                     onChange={(event) => {
                       setClueLocation(event.target.value);
                       setClueLocationId("");
@@ -1573,6 +1547,7 @@ function CaseDetailView({
                   <select
                     className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
                     value={clueLocationPrecision}
+                    disabled={!!clueLocationId}
                     onChange={(event) => {
                       setClueLocationId("");
                       setClueLocationPrecision(
@@ -2440,6 +2415,8 @@ function TaskBoard({
             />
           </Field>
           <CaseLocationSelect
+            caseId={detail.id}
+            token={token}
             label="任务使用已有地点"
             locations={[
               ...detail.clues.map((clue) => clue.location),
@@ -3332,6 +3309,8 @@ function CaseCollaborationPanel({
             <ClueDraftReviewCard
               key={draft.id}
               draft={draft}
+              token={token}
+              caseId={detail.id}
               isBusy={busy === `clue-draft:${draft.id}`}
               onReview={(payload) =>
                 void run(`clue-draft:${draft.id}`, async () => {
@@ -3378,7 +3357,14 @@ function CaseCollaborationPanel({
               <>
                 <p className="mb-0 mt-2 text-xs text-slate-500">
                   生成于 {formatDate(summary.generated_at)} · 来源范围：
-                  {summary.source_scope.join("、")}
+                  {summary.source_scope.map((scope) => ({
+                    confirmed_clues: "已确认线索",
+                    unverified_clues: "待核实线索",
+                    excluded_clues: "已排除线索",
+                    all_case_tasks: "案件全部任务",
+                    own_unverified_clues: "本人提交的待核实线索",
+                    authorized_case_tasks: "获授权的案件任务",
+                  })[scope] ?? "其他授权资料").join("、")}
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
@@ -3417,6 +3403,19 @@ function CaseCollaborationPanel({
           <p className="mb-0 mt-1 text-xs leading-5 text-slate-600">
             线索完成人工审核后，系统会依据已授权来源范围自动生成待审核摘要；发布会替代该案件旧的已发布版本。
           </p>
+          {summaryDraft && <Button size="sm" variant="secondary" isDisabled={!token || busy !== ""}
+            onPress={() => void run("summary-regenerate", async () => {
+              if (!token) return;
+              try {
+                const created = await createSummaryDraft(token, detail.id, undefined, updateAiReviewStage);
+                setSummaryDraft(created);
+                setSummaryEdit(created.content);
+                setSummaryVersions((current) => [created, ...current]);
+              } finally {
+                setActiveAiExecution(null);
+                setAiReviewStage(null);
+              }
+            })}>重新生成中文摘要</Button>}
           {!summaryDraft ? (
             <p className="mb-0 mt-3 text-sm text-slate-500">
               暂无待审核摘要。审核一条线索后，系统会自动生成。
@@ -3722,15 +3721,20 @@ function CaseCollaborationPanel({
 
 function ClueDraftReviewCard({
   draft,
+  token,
+  caseId,
   isBusy,
   onReview,
 }: {
   draft: ClueDraft;
+  token: string | null;
+  caseId: string;
   isBusy: boolean;
   onReview: (payload: {
     action: "accept" | "reject";
     reason: string;
     candidate: ClueDraft["candidate"];
+    location_id?: string | null;
     field_decisions: Record<
       string,
       {
@@ -3742,6 +3746,7 @@ function ClueDraftReviewCard({
   }) => void;
 }) {
   const [reason, setReason] = useState("");
+  const [locationId, setLocationId] = useState("");
   const [candidate, setCandidate] = useState(draft.candidate);
   useEffect(() => setCandidate(draft.candidate), [draft]);
   const fields = [
@@ -3795,9 +3800,12 @@ function ClueDraftReviewCard({
               fullWidth
             />
           </Field>
+          <CaseLocationSelect caseId={caseId} token={token} locations={[]} value={locationId}
+            onChange={(location) => setLocationId(location?.id ?? "")} />
           <Field label="地点候选">
             <Input
               value={candidate.location_text ?? ""}
+              disabled={!!locationId}
               maxLength={500}
               onChange={(event) =>
                 setCandidate((current) => ({
@@ -3873,6 +3881,7 @@ function ClueDraftReviewCard({
               onPress={() =>
                 onReview({
                   action: "accept",
+                  ...(locationId ? { location_id: locationId } : {}),
                   reason,
                   candidate,
                   field_decisions: fieldDecisions(
