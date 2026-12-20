@@ -9,7 +9,7 @@ import {
 } from "./support";
 
 async function useFamilySession(page: Page, token: string) {
-  await page.goto("/");
+  await page.goto("/login");
   await page.evaluate((sessionToken) => {
     sessionStorage.clear();
     sessionStorage.setItem("angui.session.token", sessionToken);
@@ -127,6 +127,7 @@ test("the intake confirmation workflow creates one browser-visible case only aft
 
   await useFamilySession(page, token);
   await expect(
-    page.getByRole("link", { name: new RegExp(displayName) }),
-  ).toBeVisible();
+    page.getByRole("article", { name: `求助记录：${displayName}` })
+      .getByRole("link", { name: "查看公开进展" }),
+  ).toHaveAttribute("href", `/family/cases/${firstConfirmation.case_id}`);
 });

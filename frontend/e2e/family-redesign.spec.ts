@@ -1,12 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFamilyLogin } from "./helpers";
 
 const password = "e2e-demo-password";
 
 async function loginAsFamily(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: /家属 \/ 知情人/ }).click();
-  const loginDialog = page.getByRole("dialog", { name: "家属 / 知情人登录" });
-  await expect(loginDialog).toBeVisible();
+  const loginDialog = await openFamilyLogin(page);
   await loginDialog
     .getByRole("textbox", { name: "邮箱" })
     .fill("family@demo.invalid");
