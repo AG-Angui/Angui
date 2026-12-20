@@ -224,6 +224,19 @@ fn confirmation_json() -> Value {
     })
 }
 
+fn review_issue_ids(review: &Value) -> Vec<&str> {
+    review["issues"]
+        .as_array()
+        .expect("initial review should include an issues array")
+        .iter()
+        .map(|issue| {
+            issue["id"]
+                .as_str()
+                .expect("review issue should have an id")
+        })
+        .collect()
+}
+
 #[actix_web::test]
 async fn post_confirm_creates_one_active_case_from_human_confirmed_overrides() {
     let context = TestContext::new().await;
@@ -497,7 +510,7 @@ async fn post_confirm_accepts_the_two_runtime_required_profile_fields() {
     )
     .await;
     assert_eq!(initial_review.status(), StatusCode::CREATED);
-    let _ = read_sse_completed_json(initial_review).await;
+    let review = read_sse_completed_json(initial_review).await;
     let acknowledgement = test::call_service(
         &app,
         test::TestRequest::post()
@@ -505,7 +518,10 @@ async fn post_confirm_accepts_the_two_runtime_required_profile_fields() {
                 "/api/intake-sessions/{session_id}/ai-initial-review/acknowledge"
             ))
             .insert_header((header::AUTHORIZATION, format!("Bearer {token}")))
-            .set_json(json!({ "human_confirmed": true, "confirmed_issue_ids": [] }))
+            .set_json(json!({
+                "human_confirmed": true,
+                "confirmed_issue_ids": review_issue_ids(&review)
+            }))
             .to_request(),
     )
     .await;
@@ -572,7 +588,7 @@ async fn post_confirm_requires_creator_human_confirmation_and_valid_profile_with
     )
     .await;
     assert_eq!(initial_review.status(), StatusCode::CREATED);
-    let _ = read_sse_completed_json(initial_review).await;
+    let review = read_sse_completed_json(initial_review).await;
     let acknowledgement = test::call_service(
         &app,
         test::TestRequest::post()
@@ -580,7 +596,10 @@ async fn post_confirm_requires_creator_human_confirmation_and_valid_profile_with
                 "/api/intake-sessions/{session_id}/ai-initial-review/acknowledge"
             ))
             .insert_header((header::AUTHORIZATION, format!("Bearer {family_token}")))
-            .set_json(json!({ "human_confirmed": true, "confirmed_issue_ids": [] }))
+            .set_json(json!({
+                "human_confirmed": true,
+                "confirmed_issue_ids": review_issue_ids(&review)
+            }))
             .to_request(),
     )
     .await;
