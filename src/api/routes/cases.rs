@@ -493,7 +493,8 @@ async fn get_map_view(
                     .or(Some(left.updated_at.as_str())),
             )
     });
-    let mut areas = crate::services::case_map_area_service::list(&state.db, &auth, &case_id).await?;
+    let mut areas =
+        crate::services::case_map_area_service::list(&state.db, &auth, &case_id).await?;
     areas.retain(|area| area.archived_at.is_none());
     Ok(HttpResponse::Ok().json(CaseMapViewResponse { items, areas }))
 }

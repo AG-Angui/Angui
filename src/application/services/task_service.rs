@@ -280,7 +280,9 @@ async fn load_visible_tasks(
     if map_view && case_role == CaseRole::Volunteer {
         task_models.retain(|task| {
             assignments.get(&task.id).is_some_and(|assignments| {
-                assignments.iter().any(|assignment| assignment.volunteer_user_id == auth.id)
+                assignments
+                    .iter()
+                    .any(|assignment| assignment.volunteer_user_id == auth.id)
             })
         });
     }

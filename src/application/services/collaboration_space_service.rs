@@ -545,7 +545,11 @@ pub(crate) async fn publish_map_update(
         .await?;
     let recipients = recipients.into_iter().collect::<Vec<_>>();
     for space in spaces {
-        let scope = if broadcast { "space_members" } else { "commanders" };
+        let scope = if broadcast {
+            "space_members"
+        } else {
+            "commanders"
+        };
         publish_event(db, &space, "map.updated", scope, json!({}), timestamp).await?;
         if !broadcast && !recipients.is_empty() {
             let members = space_members::Entity::find()
