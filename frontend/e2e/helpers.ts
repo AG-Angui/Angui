@@ -1,4 +1,38 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
+
+export const networkChangedError = "net::ERR_NETWORK_CHANGED";
+
+export async function openAppPage(
+  page: Page,
+  path: string,
+  onRetry?: (interruptedAssets: ReadonlySet<string>) => void,
+) {
+  const interruptedAssets = new Set<string>();
+  const recordInterruptedAsset = (request: Request) => {
+    if (
+      ["script", "stylesheet"].includes(request.resourceType()) &&
+      request.failure()?.errorText === networkChangedError &&
+      new URL(request.url()).origin === new URL(page.url()).origin
+    ) {
+      interruptedAssets.add(request.url());
+    }
+  };
+  page.on("requestfailed", recordInterruptedAsset);
+  try {
+    await page.goto(path);
+  } finally {
+    page.off("requestfailed", recordInterruptedAsset);
+  }
+  if (interruptedAssets.size === 0) return;
+
+  // Chromium can abort the module graph before React mounts when the network changes.
+  test.info().annotations.push({
+    type: "navigation-retry",
+    description: `Reloaded ${path} after ${networkChangedError} interrupted ${interruptedAssets.size} assets`,
+  });
+  onRetry?.(interruptedAssets);
+  await page.reload();
+}
 
 /** Wait until the unauthenticated login shell is interactive. */
 export async function openLoginShell(page: Page) {

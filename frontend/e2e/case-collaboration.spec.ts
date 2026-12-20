@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openAppPage } from "./helpers";
 import {
   accounts,
   apiGet,
@@ -17,7 +18,7 @@ async function useAccount(page: Page, token: string, path: string) {
     sessionStorage.clear();
     sessionStorage.setItem("angui.session.token", sessionToken);
   }, token);
-  await page.goto(path, { waitUntil: "networkidle" });
+  await openAppPage(page, path);
 }
 
 test("a family clue moves through commander review and returns as confirmed progress", async ({

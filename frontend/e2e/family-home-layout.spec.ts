@@ -6,6 +6,7 @@ import type {
 } from "../src/api/cases";
 import type { IntakeSession } from "../src/api/intake";
 import type { UserProfile } from "../src/api/auth";
+import { networkChangedError, openAppPage } from "./helpers";
 
 const familyUser: UserProfile = {
   id: "synthetic-family-home-user",
@@ -261,14 +262,26 @@ async function mockFamilyHome(page: Page, options: MockOptions = {}) {
   };
 }
 
-function collectErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+async function openFamilyHome(page: Page) {
+  const errors: Array<{ message: string; url?: string }> = [];
+  page.on("pageerror", (error) => errors.push({ message: error.message }));
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     // A mock HTTP failure is expected in the explicit recoverable-error test.
     if (/responded with a status of (4|5)\d\d/.test(message.text())) return;
-    errors.push(message.text());
+    errors.push({ message: message.text(), url: message.location().url });
+  });
+
+  await openAppPage(page, "/family", (interruptedAssets) => {
+    const remainingErrors = errors.filter(
+      ({ message, url }) =>
+        !(
+          message.endsWith(networkChangedError) &&
+          url &&
+          interruptedAssets.has(url)
+        ),
+    );
+    errors.splice(0, errors.length, ...remainingErrors);
   });
   return errors;
 }
@@ -312,8 +325,7 @@ for (const width of [1440, 1200, 1024, 768, 390, 375, 320]) {
         },
       ],
     });
-    const errors = collectErrors(page);
-    await page.goto("/family");
+    const errors = await openFamilyHome(page);
     const start = page.locator(".family-start-link");
     await expect(start).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".family-case-card time")).toBeVisible();
@@ -354,14 +366,13 @@ for (const width of [1440, 1200, 1024, 768, 390, 375, 320]) {
   }, testInfo) => {
     await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
     const fixture = await mockFamilyHome(page);
-    const errors = collectErrors(page);
     const internalRequests: string[] = [];
     page.on("request", (request) => {
       if (request.url().includes("synthetic-internal-only-case"))
         internalRequests.push(request.url());
     });
 
-    await page.goto("/family");
+    const errors = await openFamilyHome(page);
     const home = page.locator(".family-home");
     await expect(home).toBeVisible();
     await expect(page.locator("main")).toHaveCount(1);
@@ -484,8 +495,7 @@ for (const width of [390, 1440]) {
         },
       ],
     });
-    const errors = collectErrors(page);
-    await page.goto("/family");
+    const errors = await openFamilyHome(page);
     await page
       .locator(".family-case-card")
       .getByRole("link", { name: "补充线索" })
@@ -511,7 +521,7 @@ test("start link resumes the latest draft and shortcuts target homepage sections
     cases: [],
     sessions: [intakeSession("synthetic-draft-session", "collecting")],
   });
-  await page.goto("/family");
+  await openFamilyHome(page);
   const start = page.locator(".family-start-link");
   await expect(start).toHaveText(/继续填写草稿/);
   await expect(start).toHaveAttribute(
@@ -540,8 +550,7 @@ test("empty list and recoverable cases failure retain a useful primary action", 
     casesStatus: 503,
     sessions: [],
   });
-  const errors = collectErrors(page);
-  await page.goto("/family");
+  const errors = await openFamilyHome(page);
   await expect(page.getByRole("alert")).toContainText("暂时无法读取案件");
   await expect(page.getByRole("button", { name: "重试案件" })).toBeVisible();
   await expect(page.locator(".family-start-link")).toHaveAttribute(
@@ -565,8 +574,7 @@ test("progress read failure falls back without leaking private response details"
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const fixture = await mockFamilyHome(page, { progressStatus: 403 });
-  const errors = collectErrors(page);
-  await page.goto("/family");
+  const errors = await openFamilyHome(page);
   const card = page.locator(".family-case-card").first();
   await expect(card).toBeVisible();
   await expect(card.getByRole("link", { name: "查看公开进展" })).toBeVisible();
