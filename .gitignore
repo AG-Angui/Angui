@@ -38,3 +38,6 @@ Thumbs.db
 
 # Local knowledge exports (never commit source data)
 /local-exports/
+
+# Local development handoff
+/HANDOFF-family-intake-2026-11-09.md

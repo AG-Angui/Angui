@@ -6,16 +6,29 @@
 SHA are serialized. Push runs always produce artifacts for previews; PR runs
 test GitHub's merge commit, so a passing push cannot skip PR integration checks.
 Only a previously successful PR run for the identical merge commit can be reused.
-Rust formatting, Clippy, tests, and the release build run in parallel with the
-frontend lint/build and live PostgreSQL/MySQL migration checks. The database job
-applies every migration, reports status, performs a full refresh, and checks
-status again for both server databases. Cargo source and Yarn caches are enabled,
-and successful binaries/bundles are retained for seven days. Rust checks use a
-run/attempt-specific target directory under `runner.temp` and disable compiled
-target caching. This keeps build-script executables and Cargo fingerprints
-together on the same runner instead of reusing incomplete or incompatible
-`target` state (which can fail with a missing `aws-lc-rs` build script). Backend
-artifacts are uploaded from that isolated target directory. CI runners need
+Rust checks run in parallel with frontend checks. Clippy, tests and the release
+build use all features. A separate `cargo check --workspace --locked --bins`
+checks default features without linking another set of binaries. The browser
+and database jobs download the same release binaries as previews. The database
+job applies and refreshes migrations on PostgreSQL and MySQL and tests rollback
+on MySQL. CI artifacts are retained for seven days.
+
+Each self-hosted runner keeps Cargo sources and the full debug and release
+build trees across jobs, including retries after failures. The shared
+`configure-rust` action selects a subdirectory under
+`$(dirname "$RUNNER_TEMP")/cargo-target/$GITHUB_REPOSITORY_ID`. Pushes to
+`main` and `v*` tags share `stable` on the same runner. Other branches,
+PRs and manual runs use `branches`. Tag builds trust the local main/tag
+cache and rerun all release checks. These paths separate normal builds but
+provide no security boundary between processes running as the same user.
+Give each
+runner its own work directory. Keep fingerprints and build scripts together
+to avoid missing executables such as the `aws-lc-rs` build script. To reclaim
+space or reset stale native dependencies, clear the entire repository target
+directory while the runner is idle. Fork PRs use ephemeral GitHub runners
+with only Cargo sources cached.
+
+CI runners need
 `cmake`, `libde265-dev`, and `pkg-config` for their `--all-features` commands.
 The `heic` feature uses the version-pinned embedded libheif source rather than
 the runner image's potentially older `libheif-dev`, so CI compiles and tests the
@@ -49,9 +62,9 @@ at 00:00 UTC on Monday and Thursday. It fails on RustSec advisories in `Cargo.lo
 high or critical Yarn advisories in the frontend lockfile, and detected secrets.
 Routine runs scan the working tree; the weekly run scans all Git history.
 
-RustSec runs on an isolated GitHub-hosted runner. It installs cargo-audit
-0.22.2 with a job-local target directory under `runner.temp`, avoiding shared
-self-hosted `/tmp` build directories. Rust installation paths must be absolute
+RustSec runs on an isolated GitHub-hosted runner. It caches the cargo-audit
+0.22.2 executable by version, OS and architecture. A miss builds the tool
+under `runner.temp`. Every run audits the current lockfile. Rust installation paths must be absolute
 and contain no newline before being exported to later steps.
 The lockfile contains patched TLS/crypto dependencies. Actix zstd compression
 is disabled while its supported dependency line remains vulnerable; gzip and
@@ -177,6 +190,12 @@ preserving the original `Host` header:
 | Branch without an open PR | `<branch-slug>.angui.cg8.site` | Latest commit while the branch exists |
 | Internal PR | `pr-<number>-<short-sha>.angui.cg8.site` | Latest commit while the PR is open |
 | Tag | `tag-<tag-slug>.angui.cg8.site` | Retained until manually removed |
+
+LiveKit signaling uses the page's HTTPS origin and the preview web container's
+`/rtc` proxy. The outer Nginx must forward WebSocket upgrade headers for that
+path. TURN and WebRTC media continue to use their assigned preview ports.
+Keep request logging disabled for `/rtc` at each proxy layer, as LiveKit sends
+the room ticket in its request URL.
 
 PR previews are only deployed when the PR head repository is this repository.
 Artifacts from external forks never run on the Docker-capable deployment host.
