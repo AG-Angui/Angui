@@ -187,9 +187,9 @@ preserving the original `Host` header:
 
 | Kind | URL | Retention |
 | --- | --- | --- |
-| Branch without an open PR | `<branch-slug>.angui.cg8.site` | Latest commit while the branch exists |
-| Internal PR | `pr-<number>-<short-sha>.angui.cg8.site` | Latest commit while the PR is open |
-| Tag | `tag-<tag-slug>.angui.cg8.site` | Retained until manually removed |
+| Branch without an open PR | `<branch-slug>.angui.cg8.tech` | Latest commit while the branch exists |
+| Internal PR | `pr-<number>-<short-sha>.angui.cg8.tech` | Latest commit while the PR is open |
+| Tag | `tag-<tag-slug>.angui.cg8.tech` | Retained until manually removed |
 
 LiveKit signaling uses the page's HTTPS origin and the preview web container's
 `/rtc` proxy. The outer Nginx must forward WebSocket upgrade headers for that
@@ -240,7 +240,7 @@ individual preview ports.
 Required repository variables:
 
 - `PREVIEW_DEPLOY_ENABLED=true`
-- `PREVIEW_BASE_DOMAIN=angui.cg8.site`
+- `PREVIEW_BASE_DOMAIN=angui.cg8.tech`
 
 Recommended variables:
 
