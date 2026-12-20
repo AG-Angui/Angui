@@ -7,7 +7,9 @@ import {
   FilePenLine,
   ShieldCheck,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useId, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { FamilyIntakeWorkspace, IntakePortrait, intakeGroups } from "./FamilyIntakeWorkspace";
+import { LocationConfirmationPicker } from "../components/LocationConfirmationPicker";
 import { ApiClientError, type SseEvent } from "../api/client";
 import { getAiExecution } from "../api/aiExecutions";
 import {
@@ -60,6 +62,7 @@ const questionLabels: Record<string, string> = {
   health_status: "健康情况",
   behavior_habits: "行为习惯",
   last_seen: "最后出现情况",
+  last_seen_at: "最后出现时间",
   frequent_locations: "常去地点",
   suspicious_motive: "可疑动机",
   belongings: "随身物品与衣着",
@@ -110,10 +113,12 @@ function IntakePhotoPreview({
   token,
   sessionId,
   photo,
+  portrait = false,
 }: {
   token: string;
   sessionId: string;
   photo: IntakePhoto;
+  portrait?: boolean;
 }) {
   const [source, setSource] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">(
@@ -168,7 +173,7 @@ function IntakePhotoPreview({
     >
       <img
         src={source}
-        alt={`已上传照片：${photo.original_filename}`}
+        alt={`${portrait ? "画像照片" : "已上传照片"}：${photo.original_filename}`}
         className="h-16 w-16 rounded border border-slate-200 bg-slate-100 object-cover"
       />
     </button>
@@ -222,6 +227,23 @@ const blankProfile: ConfirmedIntakeProfile = {
   last_seen_location: "",
 };
 
+const lastSeenPlacePrefix = "最后出现地点：";
+const lastSeenTimePrefix = "最后出现时间：";
+const lastSeenMapStart = { longitude: 116.39747, latitude: 39.90882, requireSelection: true };
+
+function lastSeenDetail(answer: string, prefix: string) {
+  return answer.split("\n").find((line) => line.startsWith(prefix))?.slice(prefix.length) ?? "";
+}
+
+function writeLastSeenDetail(answer: string, prefix: string, value: string) {
+  const detail = answer.split("\n").filter((line) => !line.startsWith(prefix)).join("\n").trim();
+  return [value && `${prefix}${value}`, detail].filter(Boolean).join("\n");
+}
+
+function lastSeenDescription(answer: string) {
+  return answer.split("\n").filter((line) => !line.startsWith(lastSeenPlacePrefix) && !line.startsWith(lastSeenTimePrefix)).join("\n");
+}
+
 type StoredIntakeSession = Pick<
   IntakeSession,
   | "id"
@@ -243,6 +265,8 @@ interface StoredIntakeState {
   answer: string;
   basicInformation: BasicInformationDraft;
   aiExecution?: { id: string; workflow: string };
+  answers?: Record<string, string>;
+  profile?: ConfirmedIntakeProfile;
 }
 
 interface BasicInformationDraft {
@@ -285,6 +309,14 @@ export function FamilyIntakeForm({
   const [session, setSession] = useState<IntakeSession | null>(null);
   const [draft, setDraft] = useState<IntakeDraft | null>(null);
   const [answer, setAnswer] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [editingField, setEditingField] = useState<string | null>(null);
+  const [previousAnswer, setPreviousAnswer] = useState("");
+  const [saveStatus, setSaveStatus] = useState("尚未开始填写");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [photoError, setPhotoError] = useState("");
+  const [failedPhoto, setFailedPhoto] = useState<File | null>(null);
+  const questionHeadingRef = useRef<HTMLHeadingElement>(null);
   const [basicInformation, setBasicInformation] =
     useState<BasicInformationDraft>(blankBasicInformation);
   const [profile, setProfile] = useState<ConfirmedIntakeProfile>(blankProfile);
@@ -394,13 +426,15 @@ export function FamilyIntakeForm({
   const displayedAssessments = draft?.assessments ?? assessments;
   const sourceOptions = useMemo(() => uniqueSourceOptions(draft), [draft]);
 
+  const sessionId = session?.id;
   useEffect(() => {
-    const sessionId = session?.id;
     if (!token || !sessionId) return;
+    let active = true;
     void listIntakePhotos(token, sessionId)
-      .then(setPhotos)
-      .catch(() => setPhotos([]));
-  }, [session, token]);
+      .then(value => { if (active) setPhotos(value); })
+      .catch(() => { if (active) setPhotoError("已上传照片暂时无法读取，请刷新重试；这不代表没有照片。"); });
+    return () => { active = false; };
+  }, [sessionId, token]);
 
   useEffect(() => {
     if (confirmReviewOpen) confirmDialogRef.current?.focus();
@@ -425,7 +459,7 @@ export function FamilyIntakeForm({
           .then((value) => setProfileVersions(value.items))
           .catch(() => setProfileVersions([]));
         if (initializeProfile)
-          setProfile(profileFromDraft(nextDraft, basicInformationForProfile));
+          setProfile((current) => profileFromDraft(nextDraft, basicInformationForProfile, current.last_seen_point));
         return nextDraft;
       } catch (cause) {
         setError(messageFrom(cause));
@@ -457,8 +491,11 @@ export function FamilyIntakeForm({
       return;
     }
 
-    const stored = readStoredState(storageKey);
+    const saved = readStoredState(storageKey);
+    const stored = initialSessionId && saved?.session.id !== initialSessionId ? null : saved;
     if (stored) {
+      setAnswers(stored.answers ?? {});
+      if (stored.profile) setProfile(stored.profile);
       setSession(stored.session);
       setAnswer(stored.answer);
       setBasicInformation(stored.basicInformation);
@@ -470,7 +507,7 @@ export function FamilyIntakeForm({
           "ready_for_second_confirmation",
         ].includes(stored.session.status)
       ) {
-        void loadDraft(stored.session.id, true, stored.basicInformation);
+        void loadDraft(stored.session.id, !stored.profile, stored.basicInformation);
       }
       if (
         ["awaiting_family_review", "ready_for_second_confirmation"].includes(
@@ -497,9 +534,9 @@ export function FamilyIntakeForm({
       void getIntakeSession(token, initialSessionId)
         .then((remote) => {
           setSession(remote);
-          setBasicInformation(
-            readBasicInformation(remote.initial_answers?.basic_information),
-          );
+          const restoredBasic = readBasicInformation(remote.initial_answers?.basic_information);
+          setBasicInformation(restoredBasic);
+          basicInformationRef.current = restoredBasic;
           if (
             [
               "ready_for_confirmation",
@@ -522,16 +559,28 @@ export function FamilyIntakeForm({
     }
     const stored: StoredIntakeState = {
       session: toStoredSession(session),
-      answer,
+      answer: editingField ? previousAnswer : answer,
       basicInformation,
       aiExecution: activeAiExecution ?? undefined,
+      answers,
+      profile: draft || profile.last_seen_point ? profile : undefined,
     };
-    window.sessionStorage.setItem(storageKey, JSON.stringify(stored));
+    try {
+      window.sessionStorage.setItem(storageKey, JSON.stringify(stored));
+      setSaveStatus("当前输入已暂存本标签页；下一步保存到服务器");
+    } catch {
+      setSaveStatus("本标签页暂存失败，请保持页面并保存当前回答");
+    }
   }, [
     activeAiExecution,
     answer,
+    answers,
+    profile,
+    draft,
     basicInformation,
     hasHydrated,
+    editingField,
+    previousAnswer,
     session,
     storageKey,
   ]);
@@ -635,6 +684,9 @@ export function FamilyIntakeForm({
     try {
       const nextSession = await createIntakeSession(token);
       setSession(nextSession);
+      setAnswers({});
+      setFieldErrors({});
+      setEditingField(null);
       setDraft(null);
       setInitialReview(null);
       setAiReviewStage(null);
@@ -643,6 +695,7 @@ export function FamilyIntakeForm({
       setAssessments([]);
       setAnswer("");
       setBasicInformation(blankBasicInformation);
+      setProfile(blankProfile);
       setPhotos([]);
       setIsReviewingBasicInformation(false);
     } catch (cause) {
@@ -700,6 +753,15 @@ export function FamilyIntakeForm({
         }
       }
       setSession(guidedSession);
+      setAnswers(current => ({ ...current, [field]: value.trim() }));
+      if (field === "last_seen") {
+        setProfile((current) => current.last_seen_point && lastSeenDetail(value, lastSeenPlacePrefix).trim() !== current.last_seen_point.name
+          ? { ...current, last_seen_point: null }
+          : current);
+      }
+      setSaveStatus("当前回答已保存到服务器");
+      setFieldErrors({});
+      if (editingField) { setEditingField(null); setAnswer(previousAnswer); }
       setInitialReview(null);
       setConfirmedInitialReviewIssues([]);
       if (guidedSession.phase !== "phase_two")
@@ -741,6 +803,10 @@ export function FamilyIntakeForm({
   }
 
   async function submitCurrentAnswer(value?: string) {
+    if (editingField) {
+      await sendAnswer(editingField, value ?? answer, true);
+      return;
+    }
     if (!session?.next_question) {
       setError("当前问询状态已变化，请刷新后继续。");
       return;
@@ -753,8 +819,16 @@ export function FamilyIntakeForm({
             session.question_set_version >= 3,
           )
         : answer);
-    if (!answerToSubmit) {
-      setError("请填写必填资料后继续；第 3 版问询还需要身高和外观特征。");
+    if (session.next_question.field === "basic_information" && value === undefined) {
+      const errors = validateBasicInformation(basicInformation, session.question_set_version >= 3);
+      setFieldErrors(errors);
+      if (Object.keys(errors).length > 0) {
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(".family-intake [aria-invalid=true]")?.focus());
+        return;
+      }
+    }
+    if (!answerToSubmit?.trim()) {
+      setFieldErrors({ answer: "请填写本项，或如实标记为未知。" });
       return;
     }
     await sendAnswer(session.next_question.field, answerToSubmit);
@@ -780,10 +854,7 @@ export function FamilyIntakeForm({
       setError("当前存在阻断性核对项。请返回修改相关问询内容，再重新确认。");
       return;
     }
-    if (!profile.display_name.trim() || !profile.last_seen_location.trim()) {
-      setError("请先确认姓名或称呼，以及最后出现地点。");
-      return;
-    }
+    if (!validateFinalProfile()) return;
     if (!initialReview?.ready_for_second_confirmation) {
       setError("请先完成 AI 初步审核和家属疑点确认，再进行二次确认提交。");
       return;
@@ -813,18 +884,18 @@ export function FamilyIntakeForm({
   async function uploadPhoto(file: File | undefined) {
     if (!token || !session || !file) return;
     if (!isSupportedPhotoFile(file)) {
-      setError(
-        "请上传 JPG、PNG 或 HEIC 格式的走失者照片。手机相册导出的照片可直接选择。",
-      );
+      setPhotoError("请上传 JPG、PNG 或 HEIC 格式的走失者照片。手机相册导出的照片可直接选择。");
       return;
     }
     setBusyAction("photo");
-    setError("");
+    setPhotoError("");
+    setFailedPhoto(file);
     try {
       const photo = await uploadIntakePhoto(token, session.id, file);
       setPhotos((current) => [...current, photo]);
-    } catch (cause) {
-      setError(messageFrom(cause));
+      setFailedPhoto(null);
+    } catch {
+      setPhotoError("照片上传失败，尚未保存。请重试或重新选择照片。");
     } finally {
       setBusyAction(null);
     }
@@ -856,7 +927,7 @@ export function FamilyIntakeForm({
   }
 
   async function deletePhoto(photo: IntakePhoto) {
-    if (!token || !session) return;
+    if (!token || !session || !window.confirm(`删除照片“${photo.original_filename}”？删除后需要重新上传。`)) return;
     setBusyAction("photo");
     setError("");
     try {
@@ -902,8 +973,7 @@ export function FamilyIntakeForm({
       setSession(nextSession);
       setInitialReview(null);
       setConfirmedInitialReviewIssues([]);
-      const refreshed = await loadDraft(nextSession.id, true, basicInformation);
-      if (refreshed) setProfile(profileFromDraft(refreshed, basicInformation));
+      await loadDraft(nextSession.id, true, basicInformation);
     } catch (cause) {
       setError(messageFrom(cause));
     } finally {
@@ -911,8 +981,18 @@ export function FamilyIntakeForm({
     }
   }
 
+  function validateFinalProfile() {
+    const errors: Record<string, string> = {};
+    if (!profile.display_name.trim()) errors.display_name = "请核对姓名或称呼。";
+    if (!profile.last_seen_location.trim()) errors.last_seen_location = "请核对最后出现地点。";
+    if (profile.age !== null && (!Number.isInteger(profile.age) || profile.age < 0 || profile.age > 130)) errors.age = "请输入 0–130 之间的整数年龄，或留空。";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) requestAnimationFrame(() => document.querySelector<HTMLElement>(".family-intake [aria-invalid=true]")?.focus());
+    return Object.keys(errors).length === 0;
+  }
+
   async function startInitialReview() {
-    if (!token || !session || !draft) return;
+    if (!token || !session || !draft || !validateFinalProfile()) return;
     if (draft.confirmation_blocked_reasons.length > 0) {
       setError("请先修正阻断性的规则核对项，再提交 AI 初步审核。");
       return;
@@ -934,6 +1014,7 @@ export function FamilyIntakeForm({
         setProfile(review.reviewed_profile);
       }
       setConfirmedInitialReviewIssues([]);
+      setIssueResponseEdits(new Map());
       setSession((current) =>
         current ? { ...current, status: review.status } : current,
       );
@@ -959,7 +1040,7 @@ export function FamilyIntakeForm({
         updateAiReviewStage,
       );
       setDraft(next);
-      setProfile(profileFromDraft(next, basicInformation));
+      setProfile((current) => profileFromDraft(next, basicInformation, current.last_seen_point));
       setProfileVersions((current) => [next, ...current]);
     } catch (cause) {
       setError(messageFrom(cause));
@@ -1048,15 +1129,175 @@ export function FamilyIntakeForm({
     onCancel();
   }
 
+  const actualField = session?.next_question?.field ?? (draft ? "confirmation" : "basic_information");
+  const visibleField = isReviewingBasicInformation ? "basic_information" : editingField ?? actualField;
+  useEffect(() => {
+    if (sessionId) questionHeadingRef.current?.focus({ preventScroll: true });
+  }, [visibleField, sessionId]);
+  const completedFields = [...new Set([...(session?.completed_phase_one_fields ?? []), ...Object.keys(answers)])];
+  const availableFields = intakeGroups.flatMap(group => group.fields).filter(field => session?.question_set_version !== 2 || !["suspicious_motive", "police_report_status", "family_phone"].includes(field));
+  const previewValues: Record<string, string> = { ...answers };
+  if (!draft && visibleField !== "basic_information" && answer.trim()) previewValues[visibleField] = answer;
+  const previewItems = [
+    { label: "姓名或称呼", value: draft ? profile.display_name : basicInformation.name },
+    { label: "年龄", value: draft ? (profile.age === null ? "" : `${profile.age} 岁`) : basicInformation.age && `${basicInformation.age} 岁` },
+    { label: "性别", value: draft ? profile.gender ?? "" : basicInformation.gender },
+    { label: "身高", value: basicInformation.height && `${basicInformation.height} 厘米` },
+    { label: "外观特征", value: draft ? profile.physical_description ?? "" : basicInformation.appearance },
+    ...Object.entries(previewValues).filter(([field]) => field !== "basic_information").map(([field, value]) => ({ label: questionLabels[field] ?? field, value })),
+    ...(draft ? [
+      { label: "最后出现地点（待核对）", value: profile.last_seen_location },
+      { label: "衣着（待核对）", value: profile.clothing_description ?? "" },
+      { label: "健康注意事项（待核对）", value: profile.health_notes ?? "" },
+    ] : []),
+  ].filter(item => item.value.trim());
+  const primaryPhoto = photos.find(photo => photo.is_primary) ?? photos[0];
+  const portrait = <IntakePortrait candidate={Boolean(draft)} items={previewItems} missing={[
+    ...(!(draft ? profile.display_name : basicInformation.name).trim() ? ["姓名或称呼"] : []),
+    ...(!(draft ? profile.last_seen_location : previewValues.last_seen)?.trim() ? ["最后出现时间与地点"] : []),
+    ...(session?.question_set_version && session.question_set_version >= 3 && photos.length === 0 ? ["近期照片"] : []),
+  ]} photo={primaryPhoto && session ? <IntakePhotoPreview token={token ?? ""} sessionId={session.id} photo={primaryPhoto} portrait /> : undefined} />;
+
+  function selectField(field: string) {
+    if (draft) {
+      const source = sourceOptions.find(item => item.source_field === field);
+      if (source) {
+        openSourceEditor(source);
+        requestAnimationFrame(() => document.getElementById("source-editor-title")?.scrollIntoView({ block: "center" }));
+      } else {
+        document.getElementById("confirmed-profile-title")?.scrollIntoView({ block: "start" });
+      }
+      return;
+    }
+    if (field === visibleField) return;
+    setError("");
+    setFieldErrors({});
+    if (!editingField && !isReviewingBasicInformation) setPreviousAnswer(answer);
+    if (field === "basic_information") {
+      setIsReviewingBasicInformation(true);
+      setEditingField(null);
+    } else {
+      setIsReviewingBasicInformation(false);
+      setEditingField(field);
+      setAnswer(answers[field] ?? "");
+    }
+  }
+
+  function saveLocalDraft() {
+    if (!session) return;
+    try {
+      window.sessionStorage.setItem(storageKey, JSON.stringify({ session: toStoredSession(session), answer: editingField ? previousAnswer : answer, basicInformation, answers, profile: draft || profile.last_seen_point ? profile : undefined, aiExecution: activeAiExecution ?? undefined }));
+      setSaveStatus("草稿已保存至本标签页，未提交回答尚未同步服务器");
+    } catch { setSaveStatus("草稿保存失败，请保持页面并重试"); }
+  }
+
+  function workspace(children: ReactNode, actions: ReactNode) {
+    return <FamilyIntakeWorkspace currentField={draft ? "confirmation" : visibleField} completedFields={completedFields} availableFields={availableFields} onSelectField={selectField} onCancel={requestCancel} saveStatus={isBusy ? "正在处理，请勿重复操作…" : saveStatus} onSave={saveLocalDraft} busy={isBusy} started={Boolean(session)} final={Boolean(draft)} portrait={portrait} actions={actions}>{children}</FamilyIntakeWorkspace>;
+  }
+
+  const photoControls = session && session.question_set_version >= 3 ? (
+        <details className="intake-photo-section" open={visibleField === "basic_information" || undefined}>
+          <summary>近期照片 · 已上传 {photos.length} / 4 张</summary>
+          <h3
+            id="intake-photo-title"
+            className="m-0 text-sm font-bold text-slate-950"
+          >
+            走失者照片 <span aria-hidden="true">*</span>
+          </h3>
+          <p
+            id="intake-photo-help"
+            className="mb-3 mt-1 text-xs leading-5 text-slate-700"
+          >
+            请上传至少一张近期 JPG、PNG 或 HEIC
+            照片。手机相册导出的照片可直接选择；服务端会安全转换并移除非必要元数据。照片仅用于受控案件处理，不会公开展示、用于人脸识别或写入
+            AI 审核日志。
+          </p>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif"
+            aria-describedby="intake-photo-help"
+            aria-label="上传走失者照片"
+            disabled={isBusy || photos.length >= 4}
+            onChange={(event) => {
+              void uploadPhoto(event.target.files?.[0]);
+              event.currentTarget.value = "";
+            }}
+            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-60"
+          />
+          {photoError && <p className="intake-field-error" role="alert">{photoError}</p>}
+          {failedPhoto && busyAction !== "photo" && <Button variant="secondary" onPress={() => void uploadPhoto(failedPhoto)}>重试上传</Button>}
+          {busyAction === "photo" && (
+            <p className="mb-0 mt-2 text-xs text-slate-700" role="status">
+              正在安全转换照片，请稍候…
+            </p>
+          )}
+          {photos.length > 0 ? (
+            <ul
+              className="intake-photo-list mb-0 mt-3 p-0 text-xs text-slate-700"
+              aria-live="polite"
+            >
+              {photos.map((photo) => (
+                <li
+                  key={photo.id}
+                  className="flex items-center gap-3 rounded border border-slate-200 bg-white p-2"
+                >
+                  <IntakePhotoPreview
+                    token={token ?? ""}
+                    sessionId={session.id}
+                    photo={photo}
+                  />
+                  <span className="min-w-0 break-all">
+                    已上传：{photo.original_filename}（
+                    {Math.ceil(photo.byte_size / 1024)} KB）
+                  </span>
+                  <div className="ml-auto flex shrink-0 gap-1">
+                    <Button
+                      size="sm"
+                      variant={photo.is_primary ? "primary" : "ghost"}
+                      isDisabled={isBusy || photo.is_primary}
+                      onPress={() => void setPrimaryPhoto(photo)}
+                    >
+                      {photo.is_primary ? "主图" : "设为主图"}
+                    </Button>
+                    <label className="cursor-pointer rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50">
+                      替换
+                      <input
+                        type="file"
+                        className="sr-only"
+                        accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif"
+                        disabled={isBusy}
+                        onChange={(event) => {
+                          void replacePhoto(photo, event.target.files?.[0]);
+                          event.currentTarget.value = "";
+                        }}
+                      />
+                    </label>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      isDisabled={isBusy}
+                      onPress={() => void deletePhoto(photo)}
+                    >
+                      删除
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mb-0 mt-3 text-xs text-amber-800" role="status">
+              创建案件前必须至少上传一张照片。
+            </p>
+          )}
+        </details>
+  ) : null;
+
   if (!session) {
-    return (
+    return workspace(
       <section
         className="border-y border-slate-200 bg-white px-4 py-6 sm:px-5"
         aria-labelledby="intake-start-title"
       >
-        <span className="text-xs font-semibold text-brand-700">
-          家属建档 · 规则化问询
-        </span>
         <h2
           id="intake-start-title"
           className="mt-1 text-xl font-bold text-slate-950"
@@ -1078,6 +1319,8 @@ export function FamilyIntakeForm({
           </li>
         </ul>
         {error && <Alert>{error}</Alert>}
+
+      </section>,
         <div className="mt-5 flex flex-wrap gap-2">
           <Button
             variant="primary"
@@ -1093,21 +1336,17 @@ export function FamilyIntakeForm({
             暂不开始
           </Button>
         </div>
-      </section>
     );
   }
 
   if (draft) {
-    return (
+    return workspace(
       <section
         className="border-y border-slate-200 bg-white px-4 py-6 sm:px-5"
         aria-labelledby="intake-draft-title"
       >
         <header className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-start">
           <div>
-            <span className="text-xs font-semibold text-brand-700">
-              第 3 步 · 人工确认
-            </span>
             <h2
               id="intake-draft-title"
               className="mt-1 text-xl font-bold text-slate-950"
@@ -1143,7 +1382,8 @@ export function FamilyIntakeForm({
 
         {error && <Alert>{error}</Alert>}
         <AssessmentList items={displayedAssessments} />
-        <DraftProfileReview draft={draft} onEditSource={openSourceEditor} />
+        <details className="mt-4"><summary className="font-semibold text-brand-700">查看原始整理内容与字段来源</summary><DraftProfileReview draft={draft} onEditSource={openSourceEditor} /></details>
+        <details className="mt-5"><summary className="font-semibold text-brand-700">画像版本与问询修订记录</summary>
         {!editSource && (
           <section className="mt-5 rounded-md border border-slate-200 bg-slate-50 p-4">
             <div className="flex items-center justify-between gap-2">
@@ -1226,9 +1466,7 @@ export function FamilyIntakeForm({
                               "family restored this candidate for another review",
                             );
                             setDraft(restored);
-                            setProfile(
-                              profileFromDraft(restored, basicInformation),
-                            );
+                            setProfile((current) => profileFromDraft(restored, basicInformation, current.last_seen_point));
                             setProfileVersions((items) => [restored, ...items]);
                           })()
                         }
@@ -1323,9 +1561,7 @@ export function FamilyIntakeForm({
                             "family restored this candidate for another review",
                           );
                           setDraft(restored);
-                          setProfile(
-                            profileFromDraft(restored, basicInformation),
-                          );
+                          setProfile((current) => profileFromDraft(restored, basicInformation, current.last_seen_point));
                           setProfileVersions((items) => [restored, ...items]);
                         })()
                       }
@@ -1496,6 +1732,7 @@ export function FamilyIntakeForm({
           </section>
         )}
 
+        </details>
         {draft.direction_hypotheses.length > 0 && (
           <section
             className="mt-5"
@@ -1613,12 +1850,16 @@ export function FamilyIntakeForm({
                 </p>
               </div>
             </div>
+            {photoControls}
             <ProfileForm
               profile={profile}
+              errors={fieldErrors}
               onChange={(nextProfile) => {
+                setFieldErrors({});
                 setProfile(nextProfile);
                 setInitialReview(null);
                 setConfirmedInitialReviewIssues([]);
+                setIssueResponseEdits(new Map());
                 setAiReviewStage(null);
               }}
             />
@@ -1675,6 +1916,36 @@ export function FamilyIntakeForm({
                 </div>
               </div>
             )}
+
+          </section>
+        )}
+
+        {!editSource && sourceOptions.length > 0 && (
+          <section className="mt-5 border-t border-slate-200 pt-4">
+            <h3 className="m-0 text-sm font-bold text-slate-950">
+              需要补充或修改问询？
+            </h3>
+            <p className="mb-3 mt-1 text-xs leading-5 text-slate-600">
+              修订会作为新的草稿答案保存，并刷新当前画像与核对项。
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {sourceOptions.map((source) => (
+                <Button
+                  key={source.source_field}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => openSourceEditor(source)}
+                  isDisabled={isBusy}
+                >
+                  <FilePenLine size={15} aria-hidden="true" /> 修改
+                  {questionLabels[source.source_field] ?? source.source_field}
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+      </section>,
+          !editSource && (
             <div className="mt-5 flex flex-wrap gap-2">
               <Button
                 variant="primary"
@@ -1709,7 +1980,7 @@ export function FamilyIntakeForm({
                   ? "首次确认并进行 AI 初步审核"
                   : initialReview.requires_family_acknowledgement
                     ? "确认初审标注"
-                    : "二次确认并提交指挥端"}
+                    : "确认并提交求助"}
               </Button>
               <Button
                 variant="ghost"
@@ -1719,50 +1990,26 @@ export function FamilyIntakeForm({
                 暂不确认
               </Button>
             </div>
-          </section>
-        )}
-
-        {!editSource && sourceOptions.length > 0 && (
-          <section className="mt-5 border-t border-slate-200 pt-4">
-            <h3 className="m-0 text-sm font-bold text-slate-950">
-              需要补充或修改问询？
-            </h3>
-            <p className="mb-3 mt-1 text-xs leading-5 text-slate-600">
-              修订会作为新的草稿答案保存，并刷新当前画像与核对项。
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {sourceOptions.map((source) => (
-                <Button
-                  key={source.source_field}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => openSourceEditor(source)}
-                  isDisabled={isBusy}
-                >
-                  <FilePenLine size={15} aria-hidden="true" /> 修改
-                  {questionLabels[source.source_field] ?? source.source_field}
-                </Button>
-              ))}
-            </div>
-          </section>
-        )}
-      </section>
+          )
     );
   }
 
-  const question = session.next_question;
-  const isReviewingPhaseOne =
-    session.phase === "phase_two" && isReviewingBasicInformation;
+  const question = editingField ? { field: editingField, prompt: defaultQuestionPrompts[editingField] ?? questionLabels[editingField], required: false } : session.next_question;
+  const isReviewingPhaseOne = isReviewingBasicInformation;
   const completed = session.completed_phase_one_fields.length;
   const isReportDetailsSession = session.question_set_version >= 3;
   const phaseTotal = isReportDetailsSession ? 5 : 2;
+  const isLastSeenQuestion = question?.field === "last_seen";
+  const lastSeenTime = isLastSeenQuestion ? lastSeenDetail(answer, lastSeenTimePrefix) : "";
+  const lastSeenPlace = isLastSeenQuestion ? lastSeenDetail(answer, lastSeenPlacePrefix) : "";
+  const lastSeenText = isLastSeenQuestion ? lastSeenDescription(answer) : answer;
   const currentLabel = isReviewingPhaseOne
     ? "基本情况（编辑）"
     : question
       ? (questionLabels[question.field] ?? question.field)
       : "正在整理草稿";
 
-  return (
+  return workspace(
     <section
       className="border-y border-slate-200 bg-white px-4 py-6 sm:px-5"
       aria-labelledby="intake-question-title"
@@ -1770,13 +2017,10 @@ export function FamilyIntakeForm({
       <header className="border-b border-slate-100 pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="text-xs font-semibold text-brand-700">
-              {isReviewingPhaseOne || session.phase === "phase_one"
-                ? "第 1 步 · 基本情况"
-                : "第 2 步 · 补充线索"}
-            </span>
             <h2
               id="intake-question-title"
+              ref={questionHeadingRef}
+              tabIndex={-1}
               className="mt-1 text-xl font-bold text-slate-950"
             >
               {currentLabel}
@@ -1816,105 +2060,9 @@ export function FamilyIntakeForm({
       {error && <Alert>{error}</Alert>}
       <AssessmentList items={displayedAssessments} />
 
-      {isReportDetailsSession && (
-        <section
-          className="mt-5 rounded-md border border-brand-200 bg-brand-50 p-4"
-          aria-labelledby="intake-photo-title"
-        >
-          <h3
-            id="intake-photo-title"
-            className="m-0 text-sm font-bold text-slate-950"
-          >
-            走失者照片 <span aria-hidden="true">*</span>
-          </h3>
-          <p
-            id="intake-photo-help"
-            className="mb-3 mt-1 text-xs leading-5 text-slate-700"
-          >
-            请上传至少一张近期 JPG、PNG 或 HEIC
-            照片。手机相册导出的照片可直接选择；服务端会安全转换并移除非必要元数据。照片仅用于受控案件处理，不会公开展示、用于人脸识别或写入
-            AI 审核日志。
-          </p>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif"
-            aria-describedby="intake-photo-help"
-            aria-label="上传走失者照片"
-            disabled={isBusy || photos.length >= 4}
-            onChange={(event) => {
-              void uploadPhoto(event.target.files?.[0]);
-              event.currentTarget.value = "";
-            }}
-            className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-60"
-          />
-          {busyAction === "photo" && (
-            <p className="mb-0 mt-2 text-xs text-slate-700" role="status">
-              正在安全转换照片，请稍候…
-            </p>
-          )}
-          {photos.length > 0 ? (
-            <ul
-              className="mb-0 mt-3 space-y-2 p-0 text-xs text-slate-700"
-              aria-live="polite"
-            >
-              {photos.map((photo) => (
-                <li
-                  key={photo.id}
-                  className="flex items-center gap-3 rounded border border-slate-200 bg-white p-2"
-                >
-                  <IntakePhotoPreview
-                    token={token ?? ""}
-                    sessionId={session.id}
-                    photo={photo}
-                  />
-                  <span className="min-w-0 break-all">
-                    已上传：{photo.original_filename}（
-                    {Math.ceil(photo.byte_size / 1024)} KB）
-                  </span>
-                  <div className="ml-auto flex shrink-0 gap-1">
-                    <Button
-                      size="sm"
-                      variant={photo.is_primary ? "primary" : "ghost"}
-                      isDisabled={isBusy || photo.is_primary}
-                      onPress={() => void setPrimaryPhoto(photo)}
-                    >
-                      {photo.is_primary ? "主图" : "设为主图"}
-                    </Button>
-                    <label className="cursor-pointer rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50">
-                      替换
-                      <input
-                        type="file"
-                        className="sr-only"
-                        accept="image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif"
-                        disabled={isBusy}
-                        onChange={(event) => {
-                          void replacePhoto(photo, event.target.files?.[0]);
-                          event.currentTarget.value = "";
-                        }}
-                      />
-                    </label>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      isDisabled={isBusy}
-                      onPress={() => void deletePhoto(photo)}
-                    >
-                      删除
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mb-0 mt-3 text-xs text-amber-800" role="status">
-              创建案件前必须至少上传一张照片。
-            </p>
-          )}
-        </section>
-      )}
-
       {question ? (
         <form
+          id="intake-current-question"
           className="mt-5"
           onSubmit={(event) => {
             event.preventDefault();
@@ -1928,7 +2076,8 @@ export function FamilyIntakeForm({
           {isReviewingPhaseOne || question.field === "basic_information" ? (
             <BasicInformationForm
               value={basicInformation}
-              onChange={setBasicInformation}
+              errors={fieldErrors}
+              onChange={(next) => { setBasicInformation(next); setFieldErrors({}); }}
               required={isReviewingPhaseOne || question.required}
               requiresReportDetails={isReportDetailsSession}
               hint={
@@ -1939,12 +2088,14 @@ export function FamilyIntakeForm({
             />
           ) : question.field === "police_report_status" ? (
             <Field
+              error={fieldErrors.answer}
               label="是否报警"
               required
               hint="请选择实际情况；系统不会自动判断报警状态。"
             >
               <select
                 aria-label="是否报警"
+                aria-invalid={Boolean(fieldErrors.answer)}
                 value={answer}
                 onChange={(event) => setAnswer(event.target.value)}
                 className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
@@ -1957,6 +2108,7 @@ export function FamilyIntakeForm({
             </Field>
           ) : question.field === "family_phone" ? (
             <Field
+              error={fieldErrors.answer}
               label="家属电话"
               required
               hint="仅向经授权的家属和指挥人员开放，不会出现在公开进展中。"
@@ -1965,6 +2117,7 @@ export function FamilyIntakeForm({
                 type="tel"
                 autoComplete="tel"
                 inputMode="tel"
+                aria-invalid={Boolean(fieldErrors.answer)}
                 value={answer}
                 onChange={(event) => setAnswer(event.target.value)}
                 maxLength={40}
@@ -1972,65 +2125,70 @@ export function FamilyIntakeForm({
               />
             </Field>
           ) : (
-            <Field
-              label={
-                legacyDefaultQuestionPrompts[question.field] === question.prompt
-                  ? defaultQuestionPrompts[question.field]
-                  : question.prompt
-              }
-              required={question.required}
-              hint={questionReasons[question.field]}
-            >
-              <TextArea
-                value={answer}
-                onChange={(event) => setAnswer(event.target.value)}
-                rows={5}
-                maxLength={2000}
-                fullWidth
-              />
-            </Field>
+            <>
+              {isLastSeenQuestion && (
+                <section className="intake-last-seen" aria-label="最后出现时间与地点">
+                  <Field label="最后出现时间" hint="时间不确定时，可在下方说明。">
+                    <Input
+                      type="datetime-local"
+                      value={lastSeenTime.replace(" ", "T")}
+                      onChange={(event) => setAnswer(writeLastSeenDetail(answer, lastSeenTimePrefix, event.target.value.replace("T", " ")))}
+                      fullWidth
+                    />
+                  </Field>
+                  <Field label="走失地点" hint="可输入文字地点，或在地图上选点。">
+                    <Input
+                      value={lastSeenPlace}
+                      maxLength={200}
+                      onChange={(event) => {
+                        const location = event.target.value;
+                        setAnswer(writeLastSeenDetail(answer, lastSeenPlacePrefix, location));
+                        if (profile.last_seen_point && location.trim() !== profile.last_seen_point.name) {
+                          setProfile((current) => ({ ...current, last_seen_point: null }));
+                        }
+                      }}
+                      fullWidth
+                    />
+                  </Field>
+                  <LastSeenLocationPicker
+                    point={profile.last_seen_point?.name === lastSeenPlace.trim() ? profile.last_seen_point : null}
+                    onChange={(point) => {
+                      setProfile((current) => ({ ...current, last_seen_point: point }));
+                      if (point) setAnswer((current) => writeLastSeenDetail(current, lastSeenPlacePrefix, point.name));
+                    }}
+                  />
+                </section>
+              )}
+              <Field
+                error={fieldErrors.answer}
+                label={legacyDefaultQuestionPrompts[question.field] === question.prompt ? defaultQuestionPrompts[question.field] : question.prompt}
+                required={question.required && !lastSeenPlace && !lastSeenTime}
+                hint={questionReasons[question.field]}
+              >
+                <TextArea
+                  aria-invalid={Boolean(fieldErrors.answer)}
+                  value={lastSeenText}
+                  onChange={(event) => {
+                    if (!isLastSeenQuestion) { setAnswer(event.target.value); return; }
+                    setAnswer([
+                      lastSeenPlace && `${lastSeenPlacePrefix}${lastSeenPlace}`,
+                      lastSeenTime && `${lastSeenTimePrefix}${lastSeenTime}`,
+                      event.target.value,
+                    ].filter(Boolean).join("\n"));
+                  }}
+                  rows={5}
+                  maxLength={isLastSeenQuestion ? 1750 : 2000}
+                  fullWidth
+                />
+              </Field>
+            </>
           )}
+          {photoControls}
           <p className="mt-2 text-xs leading-5 text-slate-500">
             仅在当前浏览器标签页暂存尚未提交的答案；不会写入
             URL、日志或跨设备存储。
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {session.phase === "phase_two" && !isReviewingPhaseOne && (
-              <Button
-                variant="ghost"
-                onPress={() => {
-                  setIsReviewingBasicInformation(true);
-                  setError("");
-                }}
-                isDisabled={isBusy}
-              >
-                <ArrowLeft size={16} aria-hidden="true" />
-                上一步
-              </Button>
-            )}
-            <Button type="submit" variant="primary" isDisabled={isBusy}>
-              {(busyAction === "answer" ||
-                (isReviewingPhaseOne && busyAction === "replace")) && (
-                <Spinner
-                  size="sm"
-                  aria-label={
-                    isReviewingPhaseOne
-                      ? "正在保存基本情况更正"
-                      : "正在保存答案"
-                  }
-                />
-              )}
-              {isReviewingPhaseOne ? "保存更正并返回补充线索" : "保存并继续"}
-            </Button>
-            {isReviewingPhaseOne && (
-              <Button
-                variant="ghost"
-                onPress={() => setIsReviewingBasicInformation(false)}
-                isDisabled={isBusy}
-              >
-                返回补充线索（不保存）
-              </Button>
-            )}
+          <div className="intake-question-tools">
             <Button
               type="button"
               variant="ghost"
@@ -2038,15 +2196,6 @@ export function FamilyIntakeForm({
               isDisabled={isBusy}
             >
               标记为未知
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onPress={requestCancel}
-              isDisabled={isBusy}
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              暂时离开
             </Button>
           </div>
         </form>
@@ -2067,9 +2216,63 @@ export function FamilyIntakeForm({
           </Button>
         </div>
       )}
-    </section>
+    </section>,
+    question ? (
+          <>
+            {completedFields.length > 0 && !isReviewingPhaseOne && !editingField && (
+              <Button
+                variant="ghost"
+                onPress={() => {
+                  const previous = Object.keys(answers).filter(field => field !== actualField).at(-1) ?? "basic_information";
+                  selectField(previous);
+                }}
+                isDisabled={isBusy}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                上一步
+              </Button>
+            )}
+            <Button type="button" variant="primary" isDisabled={isBusy} onPress={() => { if (isReviewingPhaseOne) void saveBasicInformationAndReturn(); else void submitCurrentAnswer(); }}>
+              {(busyAction === "answer" ||
+                (isReviewingPhaseOne && busyAction === "replace")) && (
+                <Spinner
+                  size="sm"
+                  aria-label={
+                    isReviewingPhaseOne
+                      ? "正在保存基本情况更正"
+                      : "正在保存答案"
+                  }
+                />
+              )}
+              {isReviewingPhaseOne ? "保存更正并返回补充线索" : "保存并继续"}
+            </Button>
+            {editingField && <Button variant="ghost" onPress={() => { setEditingField(null); setAnswer(previousAnswer); setError(""); }} isDisabled={isBusy}>返回当前问题</Button>}
+            {isReviewingPhaseOne && (
+              <Button
+                variant="ghost"
+                onPress={() => setIsReviewingBasicInformation(false)}
+                isDisabled={isBusy}
+              >
+                返回补充线索（不保存）
+              </Button>
+            )}
+
+
+          </>
+    ) : null
   );
 }
+
+const editableInitialReviewFields: Record<string, string> = {
+  basic_information: "体貌描述",
+  health_status: "健康注意事项",
+  behavior_habits: "行为习惯",
+  frequent_locations: "常去地点",
+  belongings: "衣着与随身物品",
+  transport_ability: "出行能力",
+  suspicious_motive: "待核实情况",
+  last_seen: "最后出现地点",
+};
 
 function InitialReviewPanel({
   review,
@@ -2181,18 +2384,21 @@ function InitialReviewPanel({
                     </span>
                   </span>
                 </label>
-                {!review.ready_for_second_confirmation && (
+                {!review.ready_for_second_confirmation && Object.hasOwn(editableInitialReviewFields, item.field) && (
                   <div className="mt-3">
                     <label className="block text-xs font-medium text-slate-700">
-                      修正答案（可选）：
+                      {editableInitialReviewFields[item.field]}（可选修正）
                     </label>
                     <TextArea
                       className="mt-1"
                       value={editedAnswer ?? ""}
+                      maxLength={500}
                       onChange={(event) =>
                         onUpdateIssueResponse(item.id, event.target.value)
                       }
-                      placeholder="如需修正此问题的答案，请在此输入新答案"
+                      placeholder={item.field === "last_seen"
+                        ? "只填写地点。时间请在上方的确认资料中修改。"
+                        : "填写可核实的信息"}
                     />
                   </div>
                 )}
@@ -2248,11 +2454,6 @@ function DraftProfileReview({
                 <h4 className="m-0 text-sm font-bold text-slate-950">
                   {label}
                 </h4>
-                <Chip size="sm" variant="soft">
-                  <Chip.Label>
-                    {intakeDraftStatusLabels[draft.status]}
-                  </Chip.Label>
-                </Chip>
               </div>
               <p className="mb-3 mt-3 min-h-12 whitespace-pre-wrap text-sm leading-6 text-slate-700">
                 {value ?? "尚未提供"}
@@ -2268,8 +2469,7 @@ function DraftProfileReview({
                     {questionLabels[source.source_field] ?? source.source_field}
                   </span>
                   <span className="block">
-                    生成于：{formatDate(source.generated_at)} · 状态：
-                    {intakeDraftStatusLabels[draft.status]}
+                    生成于：{formatDate(source.generated_at)}
                   </span>
                   <Button
                     className="mt-2"
@@ -2297,14 +2497,17 @@ function DraftProfileReview({
 function ProfileForm({
   profile,
   onChange,
+  errors = {},
 }: {
   profile: ConfirmedIntakeProfile;
   onChange: (next: ConfirmedIntakeProfile) => void;
+  errors?: Record<string, string>;
 }) {
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-      <Field label="姓名或称呼" required>
+      <Field error={errors.display_name} label="姓名或称呼" required>
         <Input
+          aria-invalid={Boolean(errors.display_name)}
           value={profile.display_name}
           maxLength={120}
           onChange={(event) =>
@@ -2313,20 +2516,32 @@ function ProfileForm({
           fullWidth
         />
       </Field>
-      <Field label="最后出现地点" required>
+      <Field error={errors.last_seen_location} label="最后出现地点" required>
         <Input
+          aria-invalid={Boolean(errors.last_seen_location)}
           value={profile.last_seen_location}
           onChange={(event) =>
-            onChange({ ...profile, last_seen_location: event.target.value })
+            onChange({ ...profile, last_seen_location: event.target.value, last_seen_point: null })
           }
           fullWidth
         />
       </Field>
-      <Field label="年龄">
+      <div className="sm:col-span-2">
+        <LastSeenLocationPicker
+          point={profile.last_seen_point}
+          onChange={(point) => onChange({
+            ...profile,
+            last_seen_location: point?.name ?? profile.last_seen_location,
+            last_seen_point: point,
+          })}
+        />
+      </div>
+      <Field error={errors.age} label="年龄">
         <Input
           type="number"
           min={0}
           max={130}
+          aria-invalid={Boolean(errors.age)}
           value={profile.age ?? ""}
           onChange={(event) =>
             onChange({
@@ -2362,7 +2577,7 @@ function ProfileForm({
         />
       </Field>
       <div className="hidden sm:block" aria-hidden="true" />
-      <Field label="体貌描述">
+      <div className="sm:col-span-2"><Field label="体貌描述">
         <TextArea
           value={profile.physical_description ?? ""}
           onChange={(event) =>
@@ -2375,7 +2590,7 @@ function ProfileForm({
           fullWidth
         />
       </Field>
-      <Field label="衣着描述">
+      </div><div className="sm:col-span-2"><Field label="衣着描述">
         <TextArea
           value={profile.clothing_description ?? ""}
           onChange={(event) =>
@@ -2388,7 +2603,7 @@ function ProfileForm({
           fullWidth
         />
       </Field>
-      <div className="sm:col-span-2">
+      </div><div className="sm:col-span-2">
         <Field label="健康注意事项">
           <TextArea
             value={profile.health_notes ?? ""}
@@ -2407,18 +2622,37 @@ function ProfileForm({
   );
 }
 
+function LastSeenLocationPicker({ point, onChange }: {
+  point: ConfirmedIntakeProfile["last_seen_point"];
+  onChange: (point: NonNullable<ConfirmedIntakeProfile["last_seen_point"]> | null) => void;
+}) {
+  return <div className="intake-location-picker">
+    <LocationConfirmationPicker
+      mapStart={point ?? lastSeenMapStart}
+      onConfirm={({ address, longitude, latitude }) => onChange({ name: address, longitude, latitude, coordinate_system: "gcj02" })}
+      onClear={() => onChange(null)}
+    />
+    {point && <div className="intake-location-selection">
+      <p role="status">已选择最后出现地点的地图位置 · {point.name}</p>
+      <Button type="button" size="sm" variant="ghost" onPress={() => onChange(null)}>移除已选点</Button>
+    </div>}
+  </div>;
+}
+
 function BasicInformationForm({
   value,
   onChange,
   required,
   requiresReportDetails,
   hint,
+  errors = {},
 }: {
   value: BasicInformationDraft;
   onChange: (next: BasicInformationDraft) => void;
   required: boolean;
   requiresReportDetails: boolean;
   hint?: string;
+  errors?: Record<string, string>;
 }) {
   return (
     <fieldset className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
@@ -2436,8 +2670,9 @@ function BasicInformationForm({
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="姓名或称呼" required>
+        <Field error={errors.name} label="姓名或称呼" required>
           <Input
+            aria-invalid={Boolean(errors.name)}
             value={value.name}
             maxLength={120}
             autoComplete="name"
@@ -2462,12 +2697,13 @@ function BasicInformationForm({
             <option value="其他">其他</option>
           </select>
         </Field>
-        <Field label="年龄">
+        <Field error={errors.age} label="年龄">
           <Input
             type="number"
             inputMode="numeric"
             min={0}
             max={130}
+            aria-invalid={Boolean(errors.age)}
             value={value.age}
             onChange={(event) =>
               onChange({ ...value, age: event.target.value })
@@ -2475,12 +2711,13 @@ function BasicInformationForm({
             fullWidth
           />
         </Field>
-        <Field label="身高（厘米）" required={requiresReportDetails}>
+        <Field error={errors.height} label="身高（厘米）" required={requiresReportDetails}>
           <Input
             type="number"
             inputMode="numeric"
             min={30}
             max={250}
+            aria-invalid={Boolean(errors.height)}
             value={value.height}
             onChange={(event) =>
               onChange({ ...value, height: event.target.value })
@@ -2489,9 +2726,10 @@ function BasicInformationForm({
           />
         </Field>
         <div className="sm:col-span-2">
-          <Field label="便于识别的外观特征" required={requiresReportDetails}>
+          <Field error={errors.appearance} label="便于识别的外观特征" required={requiresReportDetails}>
             <TextArea
-              value={value.appearance}
+              aria-invalid={Boolean(errors.appearance)}
+            value={value.appearance}
               onChange={(event) =>
                 onChange({ ...value, appearance: event.target.value })
               }
@@ -2540,20 +2778,27 @@ function Field({
   hint,
   required,
   children,
+  error,
 }: {
   label: string;
   hint?: string;
   required?: boolean;
   children: React.ReactNode;
+  error?: string;
 }) {
+  const id = useId();
+  const control = isValidElement(children) ? cloneElement(children as ReactElement<{ "aria-label"?: string; "aria-describedby"?: string }>, {
+    "aria-label": label,
+    "aria-describedby": [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined,
+  }) : children;
   return (
-    <label className="block">
+    <div className="intake-field"><label className="block">
       <span className="mb-1.5 block text-sm font-semibold text-slate-800">
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </span>
       {hint && (
-        <span className="mb-2 flex items-start gap-1 text-xs leading-5 text-slate-500">
+        <span id={`${id}-hint`} className="mb-2 flex items-start gap-1 text-xs leading-5 text-slate-500">
           <CircleHelp
             className="mt-0.5 shrink-0"
             size={14}
@@ -2562,8 +2807,8 @@ function Field({
           {hint}
         </span>
       )}
-      {children}
-    </label>
+      {control}
+    </label>{error && <p id={`${id}-error`} className="intake-field-error" role="alert">{error}</p>}</div>
   );
 }
 
@@ -2591,7 +2836,12 @@ function uniqueSourceOptions(draft: IntakeDraft | null) {
 function profileFromDraft(
   draft: IntakeDraft,
   basicInformation: BasicInformationDraft,
+  lastSeenPoint?: ConfirmedIntakeProfile["last_seen_point"],
 ): ConfirmedIntakeProfile {
+  const lastSeenInformation = draft.profile.last_seen_information ?? "";
+  const lastSeenPlace = lastSeenDetail(lastSeenInformation, lastSeenPlacePrefix).trim();
+  const lastSeenTime = lastSeenDetail(lastSeenInformation, lastSeenTimePrefix).trim();
+  const parsedTime = lastSeenTime ? Date.parse(lastSeenTime.replace(" ", "T")) : NaN;
   return {
     ...blankProfile,
     display_name: basicInformation.name.trim(),
@@ -2602,7 +2852,9 @@ function profileFromDraft(
       draft.profile.physical_description,
     clothing_description: draft.profile.clothing_description,
     health_notes: draft.profile.health_notes,
-    last_seen_location: draft.profile.last_seen_information ?? "",
+    last_seen_at: Number.isFinite(parsedTime) ? new Date(parsedTime).toISOString() : null,
+    last_seen_location: lastSeenPlace || lastSeenInformation,
+    last_seen_point: lastSeenPlace && lastSeenPoint?.name === lastSeenPlace ? lastSeenPoint : undefined,
   };
 }
 
@@ -2623,6 +2875,31 @@ function sessionFromAnswerResponse(
     ai_initial_review_status: response.ai_initial_review_status,
     privacy_notice: response.privacy_notice,
   };
+}
+
+function validateBasicInformation(value: BasicInformationDraft, reportDetails: boolean) {
+  const errors: Record<string, string> = {};
+  if (!value.name.trim()) errors.name = "请填写姓名或称呼。";
+  if (value.age.trim() && validInteger(value.age, 0, 130) === null) errors.age = "请输入 0–130 之间的整数年龄，或留空。";
+  if ((reportDetails || value.height.trim()) && validInteger(value.height, 30, 250) === null) errors.height = "请输入 30–250 之间的整数身高（厘米）。";
+  if (reportDetails && !value.appearance.trim()) errors.appearance = "请填写便于识别的外观特征。";
+  return errors;
+}
+
+function readAnswerMap(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter(([field, answer]) => field in questionLabels && typeof answer === "string"));
+}
+
+function readStoredProfile(value: unknown): ConfirmedIntakeProfile | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const profile = value as ConfirmedIntakeProfile;
+  if (typeof profile.display_name !== "string" || typeof profile.last_seen_location !== "string") return undefined;
+  if (profile.age !== null && (!Number.isInteger(profile.age) || profile.age < 0 || profile.age > 130)) return undefined;
+  for (const field of ["gender", "physical_description", "clothing_description", "health_notes", "last_seen_at"] as const) {
+    if (profile[field] !== null && typeof profile[field] !== "string") return undefined;
+  }
+  return profile;
 }
 
 function basicInformationAnswer(
@@ -2687,7 +2964,12 @@ function syncProfileFields(
         next.health_notes = draft.profile.health_notes;
         break;
       case "last_seen_information":
-        next.last_seen_location = draft.profile.last_seen_information ?? "";
+        {
+          const updated = profileFromDraft(draft, blankBasicInformation, next.last_seen_point);
+          next.last_seen_location = updated.last_seen_location;
+          next.last_seen_at = updated.last_seen_at;
+          next.last_seen_point = updated.last_seen_point;
+        }
         break;
     }
   }
@@ -2785,6 +3067,8 @@ function readStoredState(storageKey: string): StoredIntakeState | null {
       answer: typeof parsed.answer === "string" ? parsed.answer : "",
       basicInformation: readBasicInformation(parsed.basicInformation),
       aiExecution: readAiExecution(parsed.aiExecution),
+      answers: readAnswerMap(parsed.answers),
+      profile: readStoredProfile(parsed.profile),
     };
   } catch {
     return discardStoredState(storageKey);
@@ -2803,6 +3087,10 @@ function readAiExecution(
 }
 
 function readBasicInformation(value: unknown): BasicInformationDraft {
+  if (typeof value === "string") {
+    const find = (label: string) => value.match(new RegExp(`(?:^|\\n)${label}[：:]\\s*([^\\n]+)`))?.[1]?.trim() ?? "";
+    return { name: find("姓名或称呼") || find("姓名"), gender: find("性别"), age: find("年龄").replace(/\\s*岁$/, ""), height: find("身高").replace(/\\s*厘米$/, ""), appearance: find("外观特征") || find("特征描述") };
+  }
   if (!value || typeof value !== "object") return blankBasicInformation;
   const draft = value as Partial<BasicInformationDraft>;
   return {

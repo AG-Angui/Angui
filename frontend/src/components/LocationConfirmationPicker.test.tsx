@@ -354,6 +354,21 @@ describe("LocationConfirmationPicker", () => {
     }
   });
 
+  it("requires an explicit point when the map starts from a generic viewport", async () => {
+    const onConfirm = vi.fn();
+    render(<LocationConfirmationPicker onConfirm={onConfirm} onClear={vi.fn()}
+      mapStart={{ longitude: 116.4, latitude: 39.9, requireSelection: true }} />);
+    fireEvent.click(screen.getByRole("button", { name: "地图选点" }));
+    expect(await screen.findByText("请点击地图或拖动标记选择地点")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "确认此位置" })).toBeDisabled();
+    await waitFor(() => expect(amap.geocoder.getAddress).toHaveBeenCalledWith([116.4, 39.9], expect.any(Function)));
+    act(() => amap.getMapClick()?.({ lnglat: { getLng: () => 116.41, getLat: () => 39.91 } }));
+    const confirm = screen.getByRole("button", { name: "确认此位置" });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ longitude: 116.41, latitude: 39.91 }));
+  });
+
   it("does not confirm when reverse geocoding fails and preserves manual entry", async () => {
     amap.geocoder.getAddress.mockImplementation((_position, callback) =>
       callback("complete", { info: "INVALID_USER_KEY" }),

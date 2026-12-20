@@ -165,9 +165,11 @@ function precisionFor(accuracyMeters?: number): LocationPrecision {
 export function LocationConfirmationPicker({
   onConfirm,
   onClear,
+  mapStart,
 }: {
   onConfirm: (location: ConfirmedLocation) => void;
   onClear: () => void;
+  mapStart?: { longitude: number; latitude: number; requireSelection?: boolean };
 }) {
   const mapElement = useRef<HTMLDivElement | null>(null);
   const map = useRef<AmapMap | null>(null);
@@ -177,6 +179,7 @@ export function LocationConfirmationPicker({
   const operationRef = useRef(0);
   const searchOperationRef = useRef(0);
   const [candidate, setCandidate] = useState<CandidateLocation | null>(null);
+  const [needsSelection, setNeedsSelection] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [isMapReady, setIsMapReady] = useState(false);
@@ -247,6 +250,7 @@ export function LocationConfirmationPicker({
       };
       candidateRef.current = next;
       setCandidate(next);
+      setNeedsSelection(false);
       setMessage("");
       marker.current?.setPosition([longitude, latitude]);
       map.current?.panTo([longitude, latitude]);
@@ -256,7 +260,7 @@ export function LocationConfirmationPicker({
   );
 
   const openPickerAtCoordinates = useCallback(
-    (longitude: number, latitude: number) => {
+    (longitude: number, latitude: number, requireSelection = false) => {
       ++operationRef.current;
       const next: CandidateLocation = {
         longitude,
@@ -266,6 +270,7 @@ export function LocationConfirmationPicker({
       };
       candidateRef.current = next;
       setCandidate(next);
+      setNeedsSelection(requireSelection);
       setIsPickerOpen(true);
       setMessage("");
       setSearchResults([]);
@@ -286,14 +291,12 @@ export function LocationConfirmationPicker({
       return;
     }
 
-    const operation = operationRef.current;
     let cancelled = false;
     setIsMapReady(false);
     void loadAmap()
       .then((api) => {
         if (
           cancelled ||
-          operation !== operationRef.current ||
           !mapElement.current ||
           !candidateRef.current
         ) {
@@ -329,7 +332,7 @@ export function LocationConfirmationPicker({
         resolveAddress(initial.longitude, initial.latitude);
       })
       .catch((cause: unknown) => {
-        if (!cancelled && operation === operationRef.current) {
+        if (!cancelled) {
           setIsMapReady(false);
           setMessage(
             cause instanceof Error
@@ -355,7 +358,6 @@ export function LocationConfirmationPicker({
     const operation = ++operationRef.current;
     setMessage("");
     setIsLocating(true);
-    setIsMapReady(false);
     if (!navigator.geolocation) {
       setIsLocating(false);
       setMessage("此设备不支持系统定位。你仍可手动填写地点。");
@@ -393,8 +395,12 @@ export function LocationConfirmationPicker({
                 };
                 candidateRef.current = next;
                 setCandidate(next);
+                setNeedsSelection(false);
                 setIsPickerOpen(true);
                 setIsLocating(false);
+                marker.current?.setPosition([next.longitude, next.latitude]);
+                map.current?.panTo([next.longitude, next.latitude]);
+                if (map.current) resolveAddress(next.longitude, next.latitude);
               },
             );
           })
@@ -485,6 +491,7 @@ export function LocationConfirmationPicker({
     marker.current = null;
     amap.current = null;
     setCandidate(null);
+    setNeedsSelection(false);
     setIsPickerOpen(false);
     setIsLocating(false);
     setIsMapReady(false);
@@ -497,11 +504,17 @@ export function LocationConfirmationPicker({
   }
 
   const canConfirm =
-    Boolean(candidate?.address) && isMapReady && !isGeocoding && !isLocating;
+    Boolean(candidate?.address) && isMapReady && !isGeocoding && !isLocating && !needsSelection;
 
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap gap-2">
+        {mapStart && !isPickerOpen && (
+          <Button type="button" size="sm" variant="secondary"
+            onPress={() => openPickerAtCoordinates(mapStart.longitude, mapStart.latitude, mapStart.requireSelection)}>
+            <MapPin size={16} />地图选点
+          </Button>
+        )}
         <Button
           type="button"
           size="sm"
@@ -587,7 +600,7 @@ export function LocationConfirmationPicker({
           <div className="grid gap-2 border-t border-slate-200 px-3 py-3 text-sm">
             <p className="m-0 flex items-start gap-2 text-slate-700">
               <MapPin className="mt-0.5 shrink-0 text-brand-700" size={16} />
-              <span>{candidate.address || "正在解析地点"}</span>
+              <span>{needsSelection ? "请点击地图或拖动标记选择地点" : candidate.address || "正在解析地点"}</span>
             </p>
             <p className="m-0 font-mono text-xs text-slate-500">
               {candidate.longitude.toFixed(6)}, {candidate.latitude.toFixed(6)}
