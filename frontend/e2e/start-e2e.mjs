@@ -12,8 +12,11 @@ const databaseFiles = [
   `${databaseFile}-wal`,
 ];
 const executableSuffix = process.platform === "win32" ? ".exe" : "";
+const binaryDirectory = process.env.ANGUI_E2E_BIN_DIR
+  ? resolve(process.env.ANGUI_E2E_BIN_DIR)
+  : resolve(workspaceRoot, "target", "debug");
 const debugExecutable = (name) =>
-  resolve(workspaceRoot, "target", "debug", `${name}${executableSuffix}`);
+  resolve(binaryDirectory, `${name}${executableSuffix}`);
 const frontendPort = process.env.ANGUI_E2E_FRONTEND_PORT ?? "5174";
 
 function run(program, args, cwd = workspaceRoot) {
@@ -45,7 +48,9 @@ async function prepareDatabase() {
       rm(resolve(workspaceRoot, file), { force: true }),
     ),
   );
-  await run("cargo", ["build", "--workspace", "--locked", "--bins"]);
+  if (!process.env.ANGUI_E2E_BIN_DIR) {
+    await run("cargo", ["build", "--workspace", "--locked", "--bins"]);
+  }
   await run(debugExecutable("migration"), ["up"]);
   await run(debugExecutable("angui-admin"), ["bootstrap-demo"]);
 }
