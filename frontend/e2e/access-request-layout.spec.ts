@@ -98,9 +98,15 @@ for (const viewport of viewports) {
     await expect(page.getByRole("status")).toContainText("申请进入人工审核");
     expect(requests).toBe(1);
     expect((await panel.boundingBox())!.width).toBe(initial!.width);
-    await expect(page.locator("main").getByRole("link", { name: "返回登录" })).toHaveAttribute("href", "/");
+    await expect(page.locator("main").getByRole("link", { name: "返回登录" })).toHaveAttribute("href", "/login");
     await page.screenshot({ path: testInfo.outputPath(`verification-success-${viewport.width}.png`), fullPage: true });
-    await page.goto("/access-request#access-verify=invalid-layout-token");
+    const invalidVerify = page.waitForResponse((response) =>
+      response.url().includes("/api/auth/access-requests/verify")
+      && response.request().method() === "POST"
+      && response.status() === 401,
+    );
+    await page.goto("/access-request#access-verify=invalid-layout-token", { waitUntil: "domcontentloaded" });
+    await invalidVerify;
     await expect(page.getByRole("heading", { name: "验证链接不可用" })).toBeVisible();
     await expect(page.getByRole("status")).toContainText("验证链接无效、已过期或已被使用");
     await expect(page.getByText("invalid-layout-token", { exact: true })).toHaveCount(0);

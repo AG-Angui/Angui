@@ -13,11 +13,29 @@ type RequestedRole = (typeof roles)[number]["value"];
 type VerificationPhase = "pending" | "success" | "invalid" | "unavailable";
 const verificationError = "验证链接无效、已过期或已被使用。请重新提交申请。";
 
+const verificationHashPrefix = "#access-verify=";
+
+type AccessVerifyWindow = Window & {
+  __anguiAccessVerifyToken?: string | null;
+};
+
+/** Test-only: clear the per-document verification token capture. */
+export function resetAccessVerificationTokenCapture() {
+  delete (window as AccessVerifyWindow).__anguiAccessVerifyToken;
+}
+
 function readVerificationToken() {
-  const prefix = "#access-verify=";
-  return window.location.hash.startsWith(prefix)
-    ? window.location.hash.slice(prefix.length)
+  const scoped = window as AccessVerifyWindow;
+  // Keep the token for this document after the effect strips the hash, including
+  // React StrictMode remounts. Full page loads start with a clean window.
+  if (Object.prototype.hasOwnProperty.call(scoped, "__anguiAccessVerifyToken")) {
+    return scoped.__anguiAccessVerifyToken ?? null;
+  }
+  const token = window.location.hash.startsWith(verificationHashPrefix)
+    ? window.location.hash.slice(verificationHashPrefix.length)
     : null;
+  scoped.__anguiAccessVerifyToken = token;
+  return token;
 }
 
 function initialRole(): RequestedRole {
@@ -29,7 +47,7 @@ function PageHeader() {
   return (
     <header className="access-header">
       <a className="access-brand access-focus" href="/" aria-label="安归首页">安归<span>申请访问</span></a>
-      <a className="access-back access-focus" href="/"><ArrowLeft size={16} aria-hidden="true" />返回登录</a>
+      <a className="access-back access-focus" href="/login"><ArrowLeft size={16} aria-hidden="true" />返回登录</a>
     </header>
   );
 }
@@ -123,7 +141,7 @@ export function AccessRequestPage() {
             <div className="access-status-actions">
               {unavailable && <Button variant="primary" fullWidth onPress={() => { verificationRequest.current = null; setVerificationPhase("pending"); setVerificationAttempt((attempt) => attempt + 1); }}>重试验证</Button>}
               {!pending && !success && <a href="/access-request" className="access-primary-link access-focus">重新申请<ArrowRight size={16} aria-hidden="true" /></a>}
-              <a href="/" className={`${success ? "access-primary-link" : "access-back"} access-focus`}>返回登录</a>
+              <a href="/login" className={`${success ? "access-primary-link" : "access-back"} access-focus`}>返回登录</a>
             </div>
           </section>
         </main>
@@ -187,7 +205,7 @@ export function AccessRequestPage() {
               <p role="status" className="access-status-description">{message}</p>
               <p className="access-receipt-email">申请邮箱：<strong>{email.trim()}</strong></p>
               <div className="access-status-note"><MailCheck size={18} aria-hidden="true" /><p>请检查收件箱与垃圾邮件。完成邮箱验证后，申请才会进入人工审核。</p></div>
-              <a className="access-primary-link access-focus" href="/">返回登录<ArrowRight size={16} aria-hidden="true" /></a>
+              <a className="access-primary-link access-focus" href="/login">返回登录<ArrowRight size={16} aria-hidden="true" /></a>
               <Button variant="tertiary" onPress={() => { setSent(false); setMessage(""); }}>修改申请信息</Button>
             </div>}
           </section>

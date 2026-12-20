@@ -129,7 +129,7 @@ for (const viewport of viewports) {
     await expect(page.getByRole("heading", { name: "密码设置成功" })).toBeFocused();
     await expect(page.getByRole("form")).toHaveCount(0);
     expect((await panel.boundingBox())!.width).toBe(initial.width);
-    await expect(page.locator("main").getByRole("link", { name: "返回登录" })).toHaveAttribute("href", "/");
+    await expect(page.locator("main").getByRole("link", { name: "返回登录" })).toHaveAttribute("href", "/login");
     await page.screenshot({ path: testInfo.outputPath(`success-${viewport.width}.png`), fullPage: true });
     expect(requests).toBe(1);
 

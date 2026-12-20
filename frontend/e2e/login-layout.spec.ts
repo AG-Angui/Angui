@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openLoginShell } from "./helpers";
 
 const viewports = [
   { width: 1440, height: 900 },
@@ -16,8 +17,7 @@ for (const viewport of viewports) {
       if (message.type() === "error") errors.push(message.text());
     });
     await page.setViewportSize(viewport);
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "安归 · 统一身份入口" })).toBeVisible();
+    await openLoginShell(page);
     await expect(page.getByLabel("邮箱", { exact: true })).toHaveCount(0);
 
     const entries = page.getByRole("group", { name: "身份入口" }).getByRole("button");
@@ -93,7 +93,7 @@ for (const viewport of viewports) {
 
 test("live resizing changes entry order and header help opens the real instructions", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
-  await page.goto("/");
+  await openLoginShell(page);
   const entries = page.getByRole("group", { name: "身份入口" }).getByRole("button");
   await expect(entries.first()).toContainText("志愿者");
   await page.setViewportSize({ width: 375, height: 812 });
@@ -109,8 +109,10 @@ test("live resizing changes entry order and header help opens the real instructi
 test("short mobile viewport can scroll to validation and submit without a fixed overlay", async ({ page }) => {
   // Reduced viewport height checks scroll reachability, not a real on-screen keyboard.
   await page.setViewportSize({ width: 375, height: 420 });
-  await page.goto("/");
-  await page.getByRole("button", { name: /家属 \/ 知情人/ }).click();
+  await openLoginShell(page);
+  const familyEntry = page.getByRole("button", { name: /家属 \/ 知情人/ });
+  await expect(familyEntry).toBeVisible();
+  await familyEntry.click();
   const submit = page.getByRole("button", { name: "登录", exact: true });
   await submit.click();
   await expect(page.getByLabel("邮箱", { exact: true })).toBeFocused();

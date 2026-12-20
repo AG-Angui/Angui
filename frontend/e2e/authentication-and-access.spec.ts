@@ -3,14 +3,14 @@ import { expect, test, type Page } from "@playwright/test";
 const password = "e2e-demo-password";
 
 async function loginAs(page: Page, email: string) {
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/login", { waitUntil: "networkidle" });
   // Each test gets an isolated context, but clearing storage here also makes
   // retries deterministic when the previous attempt stopped mid-redirect.
   await page.evaluate(() => {
     sessionStorage.clear();
     localStorage.clear();
   });
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/login", { waitUntil: "networkidle" });
 
   const roleName = email.startsWith("family")
     ? "家属 / 知情人"
@@ -64,7 +64,7 @@ test("the browser can reach the live API through Vite's proxy", async ({
 test("invalid credentials never establish a browser session", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/login");
   await page.getByRole("button", { name: /家属 \/ 知情人/ }).click();
   const loginDialog = page.getByRole("dialog", { name: "家属 / 知情人登录" });
   await expect(loginDialog).toBeVisible();
@@ -84,7 +84,7 @@ test("invalid credentials never establish a browser session", async ({
 test("the redesigned login keeps role guidance and submits an access request", async ({
   page,
 }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/login");
   await expect(
     page.getByRole("heading", { name: "安归 · 统一身份入口" }),
   ).toBeVisible();
@@ -129,7 +129,7 @@ test("a family member can log in and logout, but cannot open the commander works
 
   await page.getByRole("button", { name: "退出登录" }).first().click();
   await expect(
-    page.getByRole("heading", { name: "安归 · 统一身份入口" }),
+    page.getByRole("heading", { name: /平安回家/ }),
   ).toBeVisible();
 });
 

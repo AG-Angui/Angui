@@ -148,7 +148,7 @@ export function PasswordSetupPage() {
           <a className="password-setup-brand password-setup-focus" href="/" aria-label="安归首页">
             <img src={brandMark} alt="" width={32} height={32} />安归
           </a>
-          <a className="password-setup-back password-setup-focus" href="/">
+          <a className="password-setup-back password-setup-focus" href="/login">
             <ArrowLeft size={16} aria-hidden="true" />返回登录
           </a>
         </div>
@@ -200,7 +200,7 @@ export function PasswordSetupPage() {
                 <Button type="submit" variant="primary" fullWidth className="password-setup-submit password-setup-focus">
                   <KeyRound size={18} aria-hidden="true" />保存密码
                 </Button>
-                <a className="password-setup-back password-setup-bottom-link password-setup-focus" href="/">返回登录</a>
+                <a className="password-setup-back password-setup-bottom-link password-setup-focus" href="/login">返回登录</a>
               </form>
             </>
           ) : (
@@ -220,7 +220,7 @@ export function PasswordSetupPage() {
                     <Spinner size="sm" aria-hidden="true" />正在保存…
                   </Button>
                 ) : (
-                  <a className="password-setup-primary-link password-setup-focus" href="/">返回登录</a>
+                  <a className="password-setup-primary-link password-setup-focus" href="/login">返回登录</a>
                 )}
                 {pending && <p>请勿重复提交。</p>}
               </div>

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { StrictMode } from "react";
 import { ApiClientError } from "../api/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AccessRequestPage } from "./AccessRequestPage";
+import { AccessRequestPage, resetAccessVerificationTokenCapture } from "./AccessRequestPage";
 
 const mocked = vi.hoisted(() => ({
   createAccessRequest: vi.fn(),
@@ -29,12 +29,14 @@ const verifiedResponse = {
 
 describe("AccessRequestPage", () => {
   beforeEach(() => {
+    resetAccessVerificationTokenCapture();
     window.history.replaceState({}, "", "/access-request");
     mocked.createAccessRequest.mockReset();
     mocked.verifyAccessRequest.mockReset();
   });
 
   afterEach(() => {
+    resetAccessVerificationTokenCapture();
     window.history.replaceState({}, "", "/");
   });
 

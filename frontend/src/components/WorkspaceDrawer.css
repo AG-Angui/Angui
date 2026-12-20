@@ -1,0 +1,12 @@
+.workspace-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(620px, 92vw); max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; border-left: 1px solid var(--separator); background: var(--surface); color: var(--foreground); box-shadow: -12px 0 48px #0002; }
+.workspace-drawer[open] { display: flex; flex-direction: column; }
+.workspace-drawer::backdrop { background: #132b294d; }
+.workspace-drawer > header, .workspace-drawer > footer { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--separator); background: var(--surface); }
+.workspace-drawer > header h2 { margin: 0; font-size: 18px; font-weight: 650; }
+.workspace-drawer button { min-height: 44px; padding: 8px 12px; border-radius: 8px; }
+.workspace-drawer button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.workspace-drawer-body { min-height: 0; min-width: 0; flex: 1; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; }
+.workspace-drawer > footer { border-top: 1px solid var(--separator); border-bottom: 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.workspace-dialog { inset: 0; margin: auto; width: min(460px, calc(100vw - 32px)); height: fit-content; max-height: calc(100dvh - 32px); border: 1px solid var(--separator); border-radius: 12px; }
+.workspace-dialog .workspace-drawer-body { padding: 20px; }
+@media(max-width: 767px) { .workspace-drawer:not(.workspace-dialog) { width: 100%; } }

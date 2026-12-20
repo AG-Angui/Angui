@@ -3,19 +3,20 @@
 
 @theme {
   --color-brand-50: #eaf6f1;
-  --color-brand-100: #d7eee5;
-  --color-brand-600: #176b58;
-  --color-brand-700: #125746;
-  --color-canvas: #f5f7f8;
+  --color-brand-100: #d6ebe4;
+  --color-brand-600: #006e65;
+  --color-brand-700: #00554e;
+  --color-brand-800: #004741;
+  --color-canvas: #f4f7f6;
 
   /* Login tokens alias the Angui green brand palette; do not invent a separate hue. */
-  --color-login-canvas: #f5f7f8;
+  --color-login-canvas: #f4f7f6;
   --color-login-surface: #ffffff;
-  --color-login-brand: #125746;
-  --color-login-ink: #182230;
-  --color-login-muted: #667085;
-  --color-login-accent: #176b58;
-  --color-login-line: #e1e6e8;
+  --color-login-brand: #00554e;
+  --color-login-ink: #142f36;
+  --color-login-muted: #506764;
+  --color-login-accent: #006e65;
+  --color-login-line: #dce6e3;
   --color-login-soft: #eaf6f1;
   --color-login-warning: #77510c;
   --color-login-warning-line: #e5cd9a;
@@ -33,6 +34,7 @@
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
+    "PingFang SC",
     "Microsoft YaHei",
     sans-serif;
   font-synthesis: none;
@@ -41,16 +43,16 @@
   -moz-osx-font-smoothing: grayscale;
   letter-spacing: 0;
 
-  --accent: #176b58;
+  --accent: #006e65;
   --accent-foreground: #ffffff;
-  --focus: #176b58;
-  --background: #f5f7f8;
-  --foreground: #182230;
+  --focus: #006e65;
+  --background: #f4f7f6;
+  --foreground: #142f36;
   --surface: #ffffff;
-  --surface-foreground: #182230;
-  --muted: #667085;
-  --separator: #e1e6e8;
-  --radius: 0.375rem;
+  --surface-foreground: #142f36;
+  --muted: #506764;
+  --separator: #dce6e3;
+  --radius: 0.625rem;
   --border-width: 1px;
 }
 
@@ -84,7 +86,7 @@ a {
   --focus: var(--color-login-accent);
   --foreground: var(--color-login-ink);
   --muted: var(--color-login-muted);
-  --radius: 0.375rem;
+  --radius: 0.625rem;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
@@ -92,6 +94,9 @@ a {
   outline: 3px solid var(--color-login-accent);
   outline-offset: 3px;
 }
+
+.login-stage { background: linear-gradient(180deg, var(--color-brand-50), var(--background) 420px); }
+.login-stage .login-identity-card { box-shadow: 0 4px 20px #10403706; }
 
 .login-identity-card {
   display: grid;
@@ -102,7 +107,7 @@ a {
   min-height: 112px;
   padding: 16px;
   border: 1px solid var(--color-login-line);
-  border-radius: 10px;
+  border-radius: 16px;
   background: var(--color-login-surface);
   color: var(--color-login-ink);
   text-align: left;
@@ -123,7 +128,7 @@ a {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--color-login-soft);
   color: var(--color-login-accent);
 }
@@ -155,7 +160,7 @@ a {
   max-width: 440px;
   padding: 28px;
   border: 1px solid var(--color-login-line);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--color-login-surface);
   box-shadow: 0 12px 40px rgb(24 34 48 / 12%);
 }

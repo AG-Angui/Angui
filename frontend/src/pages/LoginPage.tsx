@@ -14,12 +14,12 @@ import {
 } from "lucide-react";
 import { Fragment, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useSearchParams } from "react-router";
 import brandMark from "../../../assets/brand/angui-mark.svg";
 import { ApiClientError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
+import type { LoginIdentity as Identity } from "../workspaceLogin";
 
-type Identity = "family" | "volunteer" | "commander";
 
 const identities = {
   family: {
@@ -87,11 +87,13 @@ function EmergencyNotice({ className = "" }: { className?: string }) {
 
 export function LoginPage() {
   const { login, sessionNotice } = useAuth();
-  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const role = params.get("role");
+  const entryIdentity = role === "family" || role === "volunteer" || role === "commander" ? role : null;
   // Change DOM order as well as visual order, keeping keyboard navigation coherent.
   const isMobile = useSyncExternalStore(subscribeToLayout, mobileLayoutSnapshot, () => false);
-  const [identity, setIdentity] = useState<Identity | null>(null);
-  const [isAuthOpen, setAuthOpen] = useState(false);
+  const [identity, setIdentity] = useState<Identity | null>(entryIdentity);
+  const [isAuthOpen, setAuthOpen] = useState(Boolean(entryIdentity));
   const [helpOpen, setHelpOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -145,8 +147,6 @@ export function LoginPage() {
     setRetryable(false);
     try {
       await login(email.trim(), password);
-      // App resolves this entry using the authenticated account, never the card.
-      void navigate("/login", { replace: true });
     } catch (cause) {
       setError(loginErrorMessage(cause));
       setRetryable(
@@ -160,7 +160,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="login-page flex min-h-dvh flex-col bg-login-canvas text-login-ink">
+    <div className="login-page login-stage flex min-h-dvh flex-col bg-login-canvas text-login-ink">
       <header className="h-16 shrink-0 border-b border-login-line bg-login-surface">
         <div className="mx-auto flex h-full max-w-[1128px] items-center justify-between gap-3 px-4 md:px-6">
           <a href="/" className="login-focus inline-flex min-h-11 items-center gap-2 rounded-md" aria-label="安归首页">
@@ -178,6 +178,10 @@ export function LoginPage() {
         <section className="mx-auto max-w-[736px] py-8 text-center md:pb-10 md:pt-12" aria-labelledby="login-introduction">
           <h1 id="login-introduction" className="text-2xl font-semibold leading-10 text-login-brand md:text-[26px] md:leading-12"><span className="text-[32px] md:text-[40px]">安归</span>{" · 统一身份入口"}</h1>
         </section>
+
+        {sessionNotice && !isAuthOpen && (
+          <p className="mx-auto mb-4 max-w-[736px] rounded-lg border border-login-warning-line bg-login-warning-soft p-3 text-sm leading-6 text-login-warning" role="status">{sessionNotice}</p>
+        )}
 
         <section aria-labelledby="identity-heading">
           <h2 id="identity-heading" className="mb-4 text-sm font-medium text-login-muted md:mb-6 md:text-center">请选择您的身份，继续登录</h2>

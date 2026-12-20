@@ -40,7 +40,6 @@ export function AppShell() {
         </div>
       </header>
       <aside className="app-shell-sidebar">
-        <p className="app-shell-nav-caption">工作空间</p>
         <nav className="app-shell-navigation" aria-label="主要导航" style={{ "--mobile-nav-columns": mobilePaths.size } as CSSProperties}>
           {navigation.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => ["app-shell-nav-item", isActive ? "is-active" : "", mobilePaths.has(to) ? "" : "desktop-only"].join(" ")}>
@@ -50,7 +49,6 @@ export function AppShell() {
         </nav>
         <div className="app-shell-sidebar-footer">
           <ServiceStatus compact />
-          <p>仅展示当前账号已获授权的工作区</p>
         </div>
       </aside>
       <main id="workspace-content" className="app-shell-content" tabIndex={-1}><Outlet /></main>

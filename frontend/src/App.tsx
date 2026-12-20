@@ -1,5 +1,5 @@
 import { Spinner } from "@heroui/react";
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import type { ReactNode } from "react";
 import { useAuth } from "./auth/useAuth";
 import { AppShell } from "./components/AppShell";
@@ -16,6 +16,8 @@ import { AccessRequestAdminPage } from "./pages/AccessRequestAdminPage";
 import { FamilyHomePage } from "./pages/FamilyHomePage";
 import { FamilyIntakePage } from "./pages/FamilyIntakePage";
 import { FamilyCaseProgressPage } from "./pages/FamilyCaseProgressPage";
+import { PublicHomePage } from "./pages/PublicHomePage";
+import { loginIdentityForPath, workspaceLoginDestination, workspaceLoginPath } from "./workspaceLogin";
 
 function CaseRoleRoute({
   capability,
@@ -59,6 +61,7 @@ function AdminRoute({ children }: { children: ReactNode }) {
 
 function App() {
   const { user, isLoading } = useAuth();
+  const { pathname, search, hash } = useLocation();
 
   if (isLoading) {
     return (
@@ -72,30 +75,21 @@ function App() {
   }
 
   if (!user) {
-    if (window.location.hash.startsWith("#password-setup="))
+    if (hash.startsWith("#password-setup="))
       return <PasswordSetupPage />;
-    if (window.location.hash.startsWith("#access-verify="))
+    if (hash.startsWith("#access-verify="))
       return <AccessRequestPage />;
     return (
       <Routes>
+        <Route index element={<PublicHomePage />} />
+        <Route path="login" element={<LoginPage />} />
         <Route path="access-request" element={<AccessRequestPage />} />
-        <Route path="*" element={<LoginPage />} />
+        <Route path="*" element={<Navigate to={workspaceLoginPath(pathname + search + hash, loginIdentityForPath(pathname))} replace />} />
       </Routes>
     );
   }
 
-  // Resolve the unified login entry from the authenticated account, not the
-  // selected identity card. Admins retain the overview; multi-role members
-  // default to command and can switch using the existing workspace navigation.
-  const homePath = user.global_capabilities.includes("admin")
-    ? "/"
-    : user.account_type === "learner"
-      ? "/learning"
-      : user.global_capabilities.includes("commander")
-        ? "/command"
-        : user.global_capabilities.includes("volunteer")
-          ? "/volunteer"
-          : "/family";
+  const homePath = workspaceLoginDestination(user, new URLSearchParams(search).get("next"));
 
   return (
     <Routes>

@@ -2,13 +2,13 @@
 .dashboard-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .dashboard-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .dashboard-identity > span:first-child { padding: 3px 8px; border-radius: 4px; background: var(--color-brand-50); color: var(--color-brand-700); font-weight: 550; }
-.dashboard-header h1 { margin: 0; font-size: 26px; font-weight: 650; line-height: 1.4; }
+.dashboard-header h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); font-weight: 750; line-height: 1.4; }
 .dashboard-header p { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .dashboard-refresh { min-height: 44px; flex-shrink: 0; }
 .dashboard-section-title, .dashboard-panel-heading h2, .dashboard-summary h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.6; }
 .dashboard-section-title { margin-bottom: 12px; }
 .dashboard-entry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.dashboard-entry { display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 12px; min-width: 0; min-height: 176px; padding: 20px; border: 1px solid var(--separator); border-radius: 10px; background: var(--surface); color: var(--foreground); text-decoration: none; transition: border-color 160ms, background-color 160ms; }
+.dashboard-entry { display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 12px; min-width: 0; min-height: 176px; padding: 20px; border: 1px solid var(--separator); border-radius: 16px; background: var(--surface); color: var(--foreground); text-decoration: none; transition: border-color 160ms, background-color 160ms; }
 .dashboard-entry.is-primary { border-color: var(--accent); background: var(--color-brand-50); }
 .dashboard-entry:hover { border-color: var(--accent); }
 .dashboard-entry-icon { display: grid; width: 42px; height: 42px; align-self: start; place-items: center; border: 1px solid var(--color-brand-100); border-radius: 10px; background: var(--color-brand-50); color: var(--accent); }

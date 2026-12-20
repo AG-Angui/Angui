@@ -118,7 +118,7 @@ describe("PasswordSetupPage", () => {
     expect(screen.getByRole("status")).toHaveTextContent("请返回登录");
     expect(screen.queryByLabelText("新密码", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText("isolated-layout-token")).not.toBeInTheDocument();
-    for (const link of screen.getAllByRole("link", { name: "返回登录" })) expect(link).toHaveAttribute("href", "/");
+    for (const link of screen.getAllByRole("link", { name: "返回登录" })) expect(link).toHaveAttribute("href", "/login");
   });
 
   it("shows a link-specific result for a rejected setup link, not a login-password error", async () => {

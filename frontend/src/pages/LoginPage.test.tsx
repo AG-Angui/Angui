@@ -13,13 +13,14 @@ vi.mock("../auth/useAuth", () => ({ useAuth: () => mocked.auth }));
 
 function renderLogin(
   login: AuthContextValue["login"] = vi.fn().mockResolvedValue(undefined),
+  sessionNotice: string | null = null,
 ) {
   mocked.auth = {
     user: null,
     token: null,
     isLoading: false,
     isLoggingOut: false,
-    sessionNotice: null,
+    sessionNotice,
     login,
     logout: vi.fn(),
     refreshUser: vi.fn(),
@@ -45,6 +46,16 @@ function fillCredentials() {
 }
 
 describe("LoginPage", () => {
+  it("keeps the expired-session notice visible before opening and after closing authentication", async () => {
+    renderLogin(undefined, "登录状态已失效，请重新登录。");
+    expect(screen.getByRole("status")).toHaveTextContent("登录状态已失效，请重新登录。");
+    openFamily();
+    expect(screen.getByRole("status")).toHaveTextContent("登录状态已失效，请重新登录。");
+    fireEvent.click(screen.getByRole("button", { name: "返回身份选择" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent("登录状态已失效，请重新登录。");
+  });
+
   it("initially shows three desktop entries, not a permanently exposed form", () => {
     renderLogin();
     expect(screen.getByRole("heading", { level: 1, name: "安归 · 统一身份入口" })).toBeInTheDocument();
