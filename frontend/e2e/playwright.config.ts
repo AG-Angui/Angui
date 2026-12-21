@@ -63,6 +63,8 @@ export default defineConfig({
       ANGUI_DEMO_GRANT_REVIEWER_ADMINS: "1",
       ANGUI_ATTACHMENT_STORAGE_DIRECTORY: `.e2e/attachments-${runId}`,
       ANGUI_AUDIO_STORAGE_DIRECTORY: `.e2e/audio-${runId}`,
+      // The browser suite uses map fallbacks and mocks without a live AMap service.
+      VITE_AMAP_JS_API_KEY: "",
       VITE_API_PROXY_TARGET: `http://127.0.0.1:${backendPort}`,
       RUST_LOG: "info,sqlx=warn",
     },

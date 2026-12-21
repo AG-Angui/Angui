@@ -18,6 +18,8 @@ const binaryDirectory = process.env.ANGUI_E2E_BIN_DIR
 const debugExecutable = (name) =>
   resolve(binaryDirectory, `${name}${executableSuffix}`);
 const frontendPort = process.env.ANGUI_E2E_FRONTEND_PORT ?? "5174";
+const vite = resolve(frontendRoot, "node_modules/vite/bin/vite.js");
+const frontendBuild = resolve(e2eDirectory, `frontend-${frontendPort}`);
 
 function run(program, args, cwd = workspaceRoot) {
   return new Promise((resolveRun, rejectRun) => {
@@ -60,12 +62,22 @@ function start(program, args, cwd) {
 }
 
 await prepareDatabase();
+// Serve the built app so navigation does not depend on hundreds of separate
+// Vite development-module requests surviving transient browser network changes.
+await run(
+  process.execPath,
+  [vite, "build", "--outDir", frontendBuild, "--emptyOutDir"],
+  frontendRoot,
+);
 
 const backend = start(debugExecutable("angui"), [], workspaceRoot);
 const frontend = start(
   process.execPath,
   [
-    "node_modules/vite/bin/vite.js",
+    vite,
+    "preview",
+    "--outDir",
+    frontendBuild,
     "--host",
     "127.0.0.1",
     "--port",
