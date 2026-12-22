@@ -77,7 +77,7 @@ function TextareaField({
       </span>
       <textarea
         aria-label={label}
-        className="min-h-24 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+        className="min-h-24 rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
         rows={minRows}
         value={value}
         onChange={onChange}
@@ -901,7 +901,7 @@ function GovernanceWorkspace() {
         </p>
       )}
       <section
-        className="mb-7 border-y border-slate-200 bg-white"
+        className="mb-7 border-y border-slate-200 bg-surface"
         hidden={governanceView !== "all" && governanceView !== "knowledge"}
         aria-labelledby="knowledge-library-title"
       >
@@ -975,7 +975,7 @@ function GovernanceWorkspace() {
                 >
                   查看条目
                 </Button>
-                <label className="cursor-pointer rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 focus-within:ring-2 focus-within:ring-brand-600">
+                <label className="cursor-pointer rounded-full border border-slate-200 bg-surface px-4 py-2 text-sm text-slate-700 focus-within:ring-2 focus-within:ring-focus">
                   {busyId === "knowledge-import" ? "正在解析 CSV…" : "导入 CSV"}
                   <input
                     aria-label="导入 CSV"
@@ -1191,7 +1191,7 @@ function GovernanceWorkspace() {
                 <label className="grid gap-1 text-xs text-slate-700">
                   类型
                   <select
-                    className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm"
+                    className="h-9 rounded-md border border-slate-300 bg-surface px-2 text-sm"
                     value={knowledgeTermKind}
                     onChange={(event) =>
                       setKnowledgeTermKind(
@@ -1473,7 +1473,7 @@ function GovernanceWorkspace() {
         </GovernanceDrawer>
       )}
       <section
-        className="mb-7 border-y border-slate-200 bg-white"
+        className="mb-7 border-y border-slate-200 bg-surface"
         hidden={governanceView !== "all" && governanceView !== "categories"}
         aria-labelledby="category-governance-title"
       >
@@ -1762,7 +1762,7 @@ function GovernanceWorkspace() {
           <label className="grid gap-1 text-sm text-slate-700">
             资源类型
             <select
-              className="h-10 rounded-md border border-slate-300 bg-white px-3"
+              className="h-10 rounded-md border border-slate-300 bg-surface px-3"
               value={resourceForm.resource_type}
               onChange={(event) =>
                 setResourceForm({
@@ -1781,7 +1781,7 @@ function GovernanceWorkspace() {
           <label className="grid gap-1 text-sm text-slate-700">
             更正上一版本
             <select
-              className="h-10 rounded-md border border-slate-300 bg-white px-3"
+              className="h-10 rounded-md border border-slate-300 bg-surface px-3"
               value={resourceForm.previous_version_id ?? ""}
               onChange={(event) =>
                 setResourceForm({
@@ -1803,7 +1803,7 @@ function GovernanceWorkspace() {
           <label className="grid gap-1 text-sm text-slate-700">
             可见范围
             <select
-              className="h-10 rounded-md border border-slate-300 bg-white px-3"
+              className="h-10 rounded-md border border-slate-300 bg-surface px-3"
               value={resourceForm.visibility}
               onChange={(event) =>
                 setResourceForm({
@@ -1843,7 +1843,7 @@ function GovernanceWorkspace() {
           <label className="grid gap-1 text-sm text-slate-700">
             分类
             <select
-              className="h-10 rounded-md border border-slate-300 bg-white px-3"
+              className="h-10 rounded-md border border-slate-300 bg-surface px-3"
               value={resourceForm.category_id ?? ""}
               onChange={(event) =>
                 setResourceForm({
@@ -2042,7 +2042,7 @@ function GovernanceWorkspace() {
           <label className="grid gap-1 text-sm text-slate-700">
             来源资源
             <select
-              className="h-10 rounded-md border border-slate-300 bg-white px-3"
+              className="h-10 rounded-md border border-slate-300 bg-surface px-3"
               value={questionForm.source_resource_id}
               onChange={(event) =>
                 setQuestionForm({
@@ -2070,7 +2070,7 @@ function GovernanceWorkspace() {
           <label className="grid gap-1 text-sm text-slate-700">
             更正上一版本
             <select
-              className="h-10 rounded-md border border-slate-300 bg-white px-3"
+              className="h-10 rounded-md border border-slate-300 bg-surface px-3"
               value={questionForm.previous_version_id ?? ""}
               onChange={(event) => {
                 const previousVersionId = event.target.value || null;
@@ -2101,7 +2101,7 @@ function GovernanceWorkspace() {
           <label className="grid gap-1 text-sm text-slate-700">
             正确选项
             <select
-              className="h-10 rounded-md border border-slate-300 bg-white px-3"
+              className="h-10 rounded-md border border-slate-300 bg-surface px-3"
               aria-label="正确选项"
               value={questionForm.correct_option_id}
               onChange={(event) =>
@@ -2129,7 +2129,7 @@ function GovernanceWorkspace() {
           <label className="grid gap-1 text-sm text-slate-700">
             难度
             <select
-              className="h-10 rounded-md border border-slate-300 bg-white px-3"
+              className="h-10 rounded-md border border-slate-300 bg-surface px-3"
               value={questionForm.difficulty}
               onChange={(event) =>
                 setQuestionForm({

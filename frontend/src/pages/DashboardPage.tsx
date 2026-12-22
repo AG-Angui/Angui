@@ -689,7 +689,7 @@ function ArchiveReviewCard({
     }
   };
   return (
-    <article className="rounded-md border border-violet-200 bg-white p-4">
+    <article className="rounded-md border border-violet-200 bg-surface p-4">
       <div className="flex items-center justify-between gap-3">
         <strong className="text-sm text-slate-950">
           草稿 v{draft.version}

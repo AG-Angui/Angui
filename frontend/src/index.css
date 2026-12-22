@@ -1,4 +1,5 @@
 @import "@heroui/styles";
+@import "./dark-palette.css";
 @source "../node_modules/@heroui/react/dist/**/*.{js,mjs}";
 
 @theme {
@@ -7,6 +8,7 @@
   --color-brand-600: #006e65;
   --color-brand-700: #00554e;
   --color-brand-800: #004741;
+  --color-brand-ink: #00554e;
   --color-canvas: #f4f7f6;
 
   /* Login tokens alias the Angui green brand palette; do not invent a separate hue. */
@@ -66,6 +68,7 @@ body {
   min-height: 100vh;
   margin: 0;
   background: var(--background);
+  color: var(--foreground);
 }
 
 button,
@@ -82,7 +85,6 @@ a {
 
 .login-page {
   --accent: var(--color-login-accent);
-  --accent-foreground: #ffffff;
   --focus: var(--color-login-accent);
   --foreground: var(--color-login-ink);
   --muted: var(--color-login-muted);
@@ -265,7 +267,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 16px;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-size: 26px;
   font-weight: 750;
   text-decoration: none;
@@ -528,7 +530,7 @@ a {
 }
 .access-guide h2 {
   margin: 0;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-size: 24px;
   font-weight: 650;
   line-height: 1.6;
@@ -665,7 +667,7 @@ a {
   text-decoration: none;
 }
 .access-primary-link:hover {
-  background: var(--color-brand-700);
+  background: light-dark(var(--color-brand-700), var(--accent-hover));
 }
 .access-receipt {
   display: flex;

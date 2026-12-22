@@ -27,7 +27,7 @@
   padding: 3px 8px;
   border-radius: 4px;
   background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-weight: 550;
 }
 .dashboard-header h1 {

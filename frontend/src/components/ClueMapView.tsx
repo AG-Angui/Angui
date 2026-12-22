@@ -303,7 +303,7 @@ function CaseMapTimeline({ caseId, token, className = "" }: ClueMapViewProps) {
               </h3>
               {areas.map((area) => (
                 <details
-                  className="mb-2 border border-slate-200 bg-white p-2 text-xs"
+                  className="mb-2 border border-slate-200 bg-surface p-2 text-xs"
                   key={area.id}
                   open={activeAreaId === area.id}
                 >
@@ -366,17 +366,17 @@ function CaseMapTimeline({ caseId, token, className = "" }: ClueMapViewProps) {
           !areas.some(
             (area) => area.vertices.length && area.status !== "rejected",
           ) && (
-            <div className="pointer-events-none absolute inset-x-4 top-4 rounded-md bg-white/95 p-3 text-center text-sm text-slate-600 shadow-sm">
+            <div className="pointer-events-none absolute inset-x-4 top-4 rounded-md bg-surface/95 p-3 text-center text-sm text-slate-600 shadow-sm">
               当前线索只有文字地点，暂无可安全标注的坐标。后续请通过地点选取器确认坐标。
             </div>
           )}
         {loading && !error && (
-          <div className="absolute inset-0 grid place-items-center bg-white/80">
+          <div className="absolute inset-0 grid place-items-center bg-surface/80">
             <LoadingState label="正在加载地图" />
           </div>
         )}
         {error && (
-          <div className="absolute inset-0 grid place-items-center bg-white/90 p-4">
+          <div className="absolute inset-0 grid place-items-center bg-surface/90 p-4">
             <ErrorState
               message="地图加载失败"
               onRetry={() => window.location.reload()}

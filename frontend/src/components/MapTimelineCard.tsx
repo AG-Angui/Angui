@@ -54,7 +54,7 @@ export function MapTimelineCard({
       className={`h-auto min-h-10 w-full whitespace-normal p-3 text-left transition-all ${
         isActive
           ? "bg-teal-50 border-teal-300 shadow-md"
-          : "bg-white/70 border-transparent hover:border-teal-200 hover:shadow-sm"
+          : "bg-surface/70 border-transparent hover:border-teal-200 hover:shadow-sm"
       }`}
       variant="ghost"
       onClick={hasCoordinates ? onClick : undefined}

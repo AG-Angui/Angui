@@ -110,7 +110,7 @@ export function AccessRequestAdminPage() {
       {notice && (
         <p
           role="status"
-          className="mb-4 rounded-lg bg-brand-50 p-3 text-sm text-brand-700"
+          className="mb-4 rounded-lg bg-brand-50 p-3 text-sm text-brand-ink"
         >
           {notice}
         </p>
@@ -137,12 +137,12 @@ export function AccessRequestAdminPage() {
             className="flex items-center gap-2 text-lg font-semibold"
           >
             待审核申请{" "}
-            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-sm text-brand-700">
+            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-sm text-brand-ink">
               {pending.length}
             </span>
           </h2>
           {pending.length === 0 ? (
-            <div className="rounded-2xl border border-login-line bg-white">
+            <div className="rounded-2xl border border-login-line bg-surface">
               <EmptyState icon={ShieldCheck} title="暂无待审核申请" />
             </div>
           ) : (
@@ -150,7 +150,7 @@ export function AccessRequestAdminPage() {
               {pending.map((item) => (
                 <Card
                   key={item.id}
-                  className="min-w-0 rounded-2xl border border-login-line bg-white shadow-none"
+                  className="min-w-0 rounded-2xl border border-login-line bg-surface shadow-none"
                 >
                   <Card.Content className="space-y-4 p-5">
                     <div className="flex items-start justify-between gap-4">
@@ -172,7 +172,7 @@ export function AccessRequestAdminPage() {
                       </div>
                       <div>
                         <dt className="text-login-muted">邮箱状态</dt>
-                        <dd className="mt-1 font-medium text-brand-700">
+                        <dd className="mt-1 font-medium text-brand-ink">
                           已验证
                         </dd>
                       </div>

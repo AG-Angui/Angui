@@ -2,6 +2,7 @@ import { load as loadAmapLibrary } from "@amap/amap-jsapi-loader";
 import { Button } from "@heroui/react";
 import { LocateFixed, MapPin, Search, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getMapStyle, watchMapStyle } from "../mapColorScheme";
 
 export type LocationPrecision = "exact" | "approximate";
 
@@ -21,6 +22,7 @@ type AmapEvent = {
 };
 
 type AmapMap = {
+  setMapStyle(style: string): void;
   destroy(): void;
   on(name: string, listener: (event: AmapEvent) => void): void;
   panTo(position: [number, number]): void;
@@ -35,7 +37,7 @@ type AmapMarker = {
 type AmapApi = {
   Map: new (
     element: HTMLDivElement,
-    options: { center: [number, number]; zoom: number },
+    options: { center: [number, number]; zoom: number; mapStyle: string },
   ) => AmapMap;
   Marker: new (options: {
     position: [number, number];
@@ -296,6 +298,7 @@ export function LocationConfirmationPicker({
     }
 
     let cancelled = false;
+    let stopWatchingMapStyle: (() => void) | undefined;
     setIsMapReady(false);
     void loadAmap()
       .then((api) => {
@@ -308,7 +311,9 @@ export function LocationConfirmationPicker({
         const nextMap = new api.Map(mapElement.current, {
           center: [initial.longitude, initial.latitude],
           zoom: 16,
+          mapStyle: getMapStyle(),
         });
+        stopWatchingMapStyle = watchMapStyle(nextMap);
         const nextMarker = new api.Marker({
           position: [initial.longitude, initial.latitude],
           draggable: true,
@@ -345,6 +350,7 @@ export function LocationConfirmationPicker({
     return () => {
       cancelled = true;
       operationRef.current += 1;
+      stopWatchingMapStyle?.();
       map.current?.destroy();
       map.current = null;
       marker.current = null;
@@ -553,7 +559,7 @@ export function LocationConfirmationPicker({
           value={searchQuery}
           maxLength={200}
           placeholder="输入地址、地标或场所"
-          className="min-h-9 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-600"
+          className="min-h-9 min-w-0 flex-1 rounded-md border border-slate-300 bg-surface px-3 text-sm text-slate-900 outline-none focus:border-brand-600"
           onChange={(event) => {
             searchOperationRef.current += 1;
             setSearchQuery(event.target.value);
@@ -579,7 +585,7 @@ export function LocationConfirmationPicker({
         </Button>
       </div>
       {searchResults.length > 0 && (
-        <ul className="m-0 grid list-none divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 bg-white p-0">
+        <ul className="m-0 grid list-none divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 bg-surface p-0">
           {searchResults.map((place) => (
             <li key={place.id}>
               <button
@@ -606,7 +612,7 @@ export function LocationConfirmationPicker({
         </p>
       )}
       {isPickerOpen && candidate && (
-        <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-md border border-slate-200 bg-surface">
           <div
             ref={mapElement}
             aria-label="位置确认地图"
@@ -614,7 +620,7 @@ export function LocationConfirmationPicker({
           />
           <div className="grid gap-2 border-t border-slate-200 px-3 py-3 text-sm">
             <p className="m-0 flex items-start gap-2 text-slate-700">
-              <MapPin className="mt-0.5 shrink-0 text-brand-700" size={16} />
+              <MapPin className="mt-0.5 shrink-0 text-brand-ink" size={16} />
               <span>
                 {needsSelection
                   ? "请点击地图或拖动标记选择地点"

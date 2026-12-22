@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -78,15 +78,15 @@ function SurveyMap({ open }: { open: (index: number) => void }) {
               patternUnits="userSpaceOnUse"
               patternTransform="rotate(-12)"
             >
-              <rect width="122" height="91" fill="#ebeeeb" />
+              <rect width="122" height="91" fill="light-dark(#ebeeeb, #172b33)" />
               <path
                 d="M0 91V0H122M61 0V91M0 43H61M61 63H122"
-                stroke="white"
+                stroke="light-dark(white, #4a666c)"
                 strokeWidth="6"
                 fill="none"
               />
               <path
-                fill="#dde3e0"
+                fill="light-dark(#dde3e0, #263d44)"
                 d="M10 9h17v24H10zM32 9h21v10H32zM32 24h21v9H32zM12 50h40v10H12zM15 66h37v13H15zM70 9h43v15H70zM70 30h15v24H70zM90 30h20v24H90zM70 70h42v11H70z"
               />
             </pattern>
@@ -98,24 +98,24 @@ function SurveyMap({ open }: { open: (index: number) => void }) {
           <rect width="800" height="450" fill="url(#agc-buildings)" />
           <path
             d="M0 310Q140 285 235 359T520 370T820 326V470H0Z"
-            fill="#c5e2c9"
+            fill="light-dark(#c5e2c9, #28453e)"
           />
           <path
             d="M0 347Q129 317 215 386T520 399T820 363"
             fill="none"
-            stroke="#a0d6e8"
+            stroke="light-dark(#a0d6e8, #24495f)"
             strokeWidth="49"
           />
           <use
             href="#agc-roads"
-            stroke="#d8dcd5"
+            stroke="light-dark(#d8dcd5, #1c323c)"
             strokeWidth="14"
             fill="none"
           />
-          <use href="#agc-roads" stroke="white" strokeWidth="11" fill="none" />
+          <use href="#agc-roads" stroke="light-dark(white, #4a666c)" strokeWidth="11" fill="none" />
           <path
             d="M-10 310L815 135M477 -10L580 470"
-            stroke="#ffe1a6"
+            stroke="light-dark(#ffe1a6, #826f49)"
             strokeWidth="7"
           />
           <g transform="rotate(-12 387 184)">
@@ -125,27 +125,27 @@ function SurveyMap({ open }: { open: (index: number) => void }) {
               width="143"
               height="108"
               rx="11"
-              fill="#bbdec1"
+              fill="light-dark(#bbdec1, #355347)"
             />
             <path
               d="M334 142Q380 209 478 136M409 105V215"
-              stroke="white"
+              stroke="light-dark(white, #4a666c)"
               strokeWidth="3"
               fill="none"
             />
-            <path d="M350 147Q345 111 376 123T390 171T350 147" fill="#9dcfe0" />
+            <path d="M350 147Q345 111 376 123T390 171T350 147" fill="light-dark(#9dcfe0, #305b70)" />
           </g>
           <path
             d="M130 146L490 69L543 282L273 340L167 295Z"
             fill="#008f781c"
-            stroke="#008774"
+            stroke="light-dark(#008774, #71d8c0)"
             strokeWidth="2.5"
             strokeDasharray="7 5"
           />
           <path
             d="M490 69L668 32L719 246L543 282Z"
             fill="#ef8c181a"
-            stroke="#d98b31"
+            stroke="light-dark(#d98b31, #ffc38e)"
             strokeWidth="2.5"
             strokeDasharray="7 5"
           />
@@ -154,7 +154,7 @@ function SurveyMap({ open }: { open: (index: number) => void }) {
             cy="230"
             rx="48"
             ry="48"
-            stroke="#a64526"
+            stroke="light-dark(#a64526, #f49a7d)"
             strokeOpacity=".36"
             fill="#fa652321"
           />
@@ -190,7 +190,7 @@ function SurveyMap({ open }: { open: (index: number) => void }) {
             onClick={() => open(i)}
           >
             <span>
-              {i === 0 ? <Flag size={16} fill="white" /> : <b>{i}</b>}
+              {i === 0 ? <Flag size={16} fill="light-dark(white, #4a666c)" /> : <b>{i}</b>}
             </span>
           </button>
         ))}

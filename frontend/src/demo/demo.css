@@ -3,8 +3,8 @@
 }
 body {
   margin: 0;
-  background: #f4f7f6;
-  color: #142f36;
+  background: var(--background);
+  color: var(--foreground);
   font:
     16px/1.55 "PingFang SC",
     "Microsoft YaHei",
@@ -38,15 +38,15 @@ button {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 3px solid #147bae;
+  outline: 3px solid light-dark(#147bae, var(--focus));
   outline-offset: 3px;
 }
 svg {
   flex-shrink: 0;
 }
 .demo-bar {
-  background: white;
-  border-bottom: 1px solid #dce6e3;
+  background: var(--surface);
+  border-bottom: 1px solid var(--separator);
 }
 .demo-inner {
   width: min(1280px, 92%);
@@ -67,28 +67,28 @@ svg {
   font-size: 25px;
   font-weight: 750;
   gap: 7px;
-  color: #006e65;
+  color: var(--accent);
 }
 .demo-brand small {
   font-weight: 500;
   font-size: 12px;
   padding: 2px 7px;
   border-radius: 5px;
-  color: #426760;
-  background: #ebf5f1;
+  color: light-dark(#426760, var(--muted));
+  background: light-dark(#ebf5f1, var(--color-brand-50));
 }
 .demo-inner nav {
   gap: clamp(18px, 3vw, 50px);
 }
 .demo-inner nav a {
   height: 71px;
-  color: #49605f;
+  color: light-dark(#49605f, var(--muted));
   font-size: 15px;
   position: relative;
 }
 .demo-inner nav a:hover,
 .demo-inner nav a[aria-current] {
-  color: #006e65;
+  color: var(--accent);
 }
 .demo-inner nav a[aria-current] {
   font-weight: bold;
@@ -100,7 +100,7 @@ svg {
   left: 10%;
   width: 80%;
   height: 3px;
-  background: #006e65;
+  background: var(--accent);
   border-radius: 2px;
 }
 .demo-login {
@@ -139,35 +139,5 @@ svg {
   * {
     transition: none !important;
     animation: none !important;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  body:has(.demo-bar-home) {
-    background: #101f25;
-  }
-  .demo-bar-home {
-    color-scheme: dark;
-    --demo-accent: #8cdbc9;
-    background: #182f36;
-    border-color: #41605f;
-  }
-  .demo-bar-home .demo-brand,
-  .demo-bar-home nav a:hover,
-  .demo-bar-home nav a[aria-current] {
-    color: var(--demo-accent);
-  }
-  .demo-bar-home nav a,
-  .demo-bar-home .demo-brand small {
-    color: #b7ceca;
-  }
-  .demo-bar-home .demo-brand small {
-    background: #234941;
-  }
-  .demo-bar-home nav a[aria-current]::after {
-    background: var(--demo-accent);
-  }
-  .demo-bar-home :focus-visible {
-    outline-color: var(--demo-accent);
   }
 }

@@ -13,7 +13,7 @@ export function KnowledgeItemContent({
         body.includes("\n") ||
         sourceDetails.length > 0) && (
         <details className="mt-2 text-xs">
-          <summary className="cursor-pointer text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+          <summary className="cursor-pointer text-brand-ink focus-visible:outline-2 focus-visible:outline-focus">
             查看完整正文与原始资料
           </summary>
           <div className="mt-2 max-h-96 space-y-4 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-3">

@@ -321,7 +321,7 @@ function VolunteerWorkspaceTools() {
       <article
         key={task.id}
         data-testid="volunteer-task-card"
-        className="rounded-md border border-slate-200 bg-white p-4 shadow-sm"
+        className="rounded-md border border-slate-200 bg-surface p-4 shadow-sm"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -734,7 +734,7 @@ function VolunteerWorkspaceTools() {
             return (
               <article
                 key={workspace.detail.id}
-                className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+                className="rounded-lg border border-slate-200 bg-surface p-5 shadow-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -1033,7 +1033,7 @@ function VolunteerWorkspaceTools() {
                     <div className="mt-2 flex flex-wrap gap-2">
                       <select
                         aria-label="附近资源类别"
-                        className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-sm"
+                        className="min-h-9 rounded-md border border-slate-300 bg-surface px-2 text-sm"
                         value={category}
                         onChange={(event) =>
                           setPoiCategory((value) => ({

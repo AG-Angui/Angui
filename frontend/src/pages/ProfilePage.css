@@ -35,7 +35,7 @@
   color: var(--muted);
 }
 .profile-eyebrow {
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -84,7 +84,7 @@
 }
 .profile-role {
   margin-top: 8px !important;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   overflow-wrap: anywhere;
 }
 .profile-identity-facts {
@@ -155,7 +155,7 @@
   border: 1px solid var(--separator);
   border-radius: 8px;
   background: var(--background);
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
 }
 .profile-group-toggle,
 .profile-setting-link {
@@ -307,7 +307,7 @@
   padding: 12px;
   border-radius: 6px;
   background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-size: 13px;
 }
 .profile-group-body > .profile-read-field {

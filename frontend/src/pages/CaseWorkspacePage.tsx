@@ -379,7 +379,7 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
       )}
 
       <div
-        className={`mt-5 min-h-[560px] overflow-hidden border-y border-slate-200 bg-white ${mode === "commander" ? "" : "grid lg:grid-cols-[310px_minmax(0,1fr)]"}`}
+        className={`mt-5 min-h-[560px] overflow-hidden border-y border-slate-200 bg-surface ${mode === "commander" ? "" : "grid lg:grid-cols-[310px_minmax(0,1fr)]"}`}
       >
         <section
           className="border-b border-slate-200 lg:border-r lg:border-b-0"
@@ -728,11 +728,11 @@ function CaseDetailView({
         }
       />
       <nav
-        className="flex flex-wrap gap-x-4 gap-y-2 border-b border-slate-200 bg-white px-5 py-3 text-sm font-medium sm:px-6"
+        className="flex flex-wrap gap-x-4 gap-y-2 border-b border-slate-200 bg-surface px-5 py-3 text-sm font-medium sm:px-6"
         aria-label="案件工作区导航"
       >
         <a
-          className="text-brand-700 underline-offset-4 hover:underline"
+          className="text-brand-ink underline-offset-4 hover:underline"
           href={
             detail.access_role === "family" ? "#case-actions" : "#task-board"
           }
@@ -740,13 +740,13 @@ function CaseDetailView({
           当前行动
         </a>
         <a
-          className="text-brand-700 underline-offset-4 hover:underline"
+          className="text-brand-ink underline-offset-4 hover:underline"
           href="#case-clues"
         >
           线索与地点
         </a>
         <a
-          className="text-brand-700 underline-offset-4 hover:underline"
+          className="text-brand-ink underline-offset-4 hover:underline"
           href="#case-profile"
         >
           案件资料
@@ -877,7 +877,7 @@ function CaseDetailView({
                 <div className="mt-3 flex gap-2">
                   <select
                     aria-labelledby="case-status-title"
-                    className="min-h-10 flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm"
+                    className="min-h-10 flex-1 rounded-md border border-slate-300 bg-surface px-3 text-sm"
                     value={nextStatus}
                     onChange={(event) =>
                       setNextStatus(event.target.value as CaseStatus)
@@ -975,7 +975,7 @@ function CaseDetailView({
                 />
                 <select
                   aria-label="成员角色"
-                  className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+                  className="min-h-10 rounded-md border border-slate-300 bg-surface px-3 text-sm"
                   value={selectedMemberRole}
                   onChange={(event) => {
                     setMemberRole(event.target.value as CaseRole);
@@ -1026,7 +1026,7 @@ function CaseDetailView({
                       aria-label="选择案件成员"
                       value={chosenMember}
                       onChange={(event) => setChosenMember(event.target.value)}
-                      className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+                      className="min-h-10 rounded-md border border-slate-300 bg-surface px-3 text-sm"
                     >
                       <option value="">选择成员</option>
                       <option value={memberCandidate.email}>
@@ -1115,7 +1115,7 @@ function CaseDetailView({
             <Field label="审核状态">
               <select
                 aria-label="审核状态筛选"
-                className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                 value={queueFilters.status}
                 onChange={(event) =>
                   setQueueFilters((current) => ({
@@ -1141,7 +1141,7 @@ function CaseDetailView({
             <Field label="来源类型">
               <select
                 aria-label="来源类型筛选"
-                className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                 value={queueFilters.sourceType}
                 onChange={(event) =>
                   setQueueFilters((current) => ({
@@ -1161,7 +1161,7 @@ function CaseDetailView({
             <Field label="时间字段">
               <select
                 aria-label="时间字段排序"
-                className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                 value={queueFilters.sort}
                 onChange={(event) =>
                   setQueueFilters((current) => ({
@@ -1178,7 +1178,7 @@ function CaseDetailView({
             <Field label="排序方向">
               <select
                 aria-label="排序方向"
-                className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                 value={queueFilters.order}
                 onChange={(event) =>
                   setQueueFilters((current) => ({
@@ -1231,7 +1231,7 @@ function CaseDetailView({
                     </span>
                   )}
                   {clue.is_own_submission && (
-                    <span className="text-xs font-medium text-brand-700">
+                    <span className="text-xs font-medium text-brand-ink">
                       本人提交
                     </span>
                   )}
@@ -1590,7 +1590,7 @@ function CaseDetailView({
               <div className="space-y-3">
                 <Field label="来源类型">
                   <select
-                    className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                    className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                     value={clueSourceType}
                     onChange={(event) =>
                       setClueSourceType(
@@ -1624,7 +1624,7 @@ function CaseDetailView({
                 </Field>
                 <Field label="地点精度">
                   <select
-                    className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                    className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                     value={clueLocationPrecision}
                     disabled={!!clueLocationId}
                     onChange={(event) => {
@@ -1664,7 +1664,7 @@ function CaseDetailView({
                   <Field label="关联本人附件">
                     <select
                       multiple
-                      className="min-h-20 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                      className="min-h-20 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                       value={linkedAttachmentIds}
                       onChange={(event) =>
                         setLinkedAttachmentIds(
@@ -1714,7 +1714,7 @@ function CaseDetailView({
                 {isCommander ? "地点审核" : "提交后待人工审核"}
               </span>
             </div>
-            <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
+            <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-surface">
               {detail.places.length === 0 ? (
                 <p className="m-0 px-3 py-3 text-xs text-slate-500">
                   暂无可查看的补充地点
@@ -1847,7 +1847,7 @@ function CaseDetailView({
                   </Field>
                   <Field label="类型">
                     <select
-                      className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                      className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                       value={place.place_type}
                       onChange={(event) =>
                         setPlace({
@@ -1924,7 +1924,7 @@ function CaseDetailView({
                   </Field>
                   <Field label="可见级别">
                     <select
-                      className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                      className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                       value={place.visibility}
                       onChange={(event) =>
                         setPlace({
@@ -1958,7 +1958,7 @@ function CaseDetailView({
               {formatBytes(resourceConfiguration.attachment_max_image_bytes)}
             </span>
           </div>
-          <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
+          <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-surface">
             {detail.attachments.length === 0 ? (
               <p className="m-0 px-3 py-3 text-xs text-slate-500">
                 暂无可查看的图片
@@ -2110,7 +2110,7 @@ function RoleActionPanel({
           </p>
         </div>
         <a
-          className="inline-flex min-h-10 items-center justify-center rounded-md bg-brand-700 px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-700 focus:ring-offset-2"
+          className="inline-flex min-h-10 items-center justify-center rounded-md bg-brand-700 px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-focus focus:ring-offset-2 ring-offset-surface"
           href={target}
           aria-label={`${action}（主操作）`}
         >
@@ -2285,7 +2285,7 @@ function TaskBoard({
           {tasks.map((task) => (
             <article
               key={task.id}
-              className="rounded-md border border-slate-200 bg-white p-3"
+              className="rounded-md border border-slate-200 bg-surface p-3"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <Chip size="sm" variant="soft">
@@ -2449,7 +2449,7 @@ function TaskBoard({
           <Field label="关联的已确认线索" required>
             <select
               required
-              className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+              className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
               value={draft.source_clue_id}
               onChange={(event) =>
                 setDraft({ ...draft, source_clue_id: event.target.value })
@@ -2465,7 +2465,7 @@ function TaskBoard({
           </Field>
           <Field label="志愿者">
             <select
-              className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+              className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
               value={draft.volunteer_user_id ?? ""}
               onChange={(event) =>
                 setDraft({
@@ -2715,7 +2715,7 @@ function CaseSituationPanel({
         <select
           id="map-object-filter"
           aria-label="态势对象筛选"
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+          className="min-h-10 rounded-md border border-slate-300 bg-surface px-3 text-sm"
           value={filter}
           onChange={(event) =>
             setFilter(event.target.value as CaseMapItem["object_type"] | "all")
@@ -2758,7 +2758,7 @@ function CaseSituationPanel({
           {items.map((item) => (
             <article
               key={item.id}
-              className="rounded-md border border-slate-200 bg-white p-3"
+              className="rounded-md border border-slate-200 bg-surface p-3"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <Chip size="sm" variant="soft">
@@ -2828,7 +2828,7 @@ function CommandIntakePanel({
   }, [load]);
   return (
     <section
-      className="mb-5 border border-slate-200 bg-white p-4"
+      className="mb-5 border border-slate-200 bg-surface p-4"
       aria-label="待受理案件"
     >
       <div className="flex items-center justify-between gap-3">
@@ -3182,7 +3182,7 @@ function CaseCollaborationPanel({
                 {" · 更新于："}
                 {formatDate(publicProgress.generated_at)}
               </p>
-              <div className="rounded-md border border-emerald-200 bg-white p-3">
+              <div className="rounded-md border border-emerald-200 bg-surface p-3">
                 <h4 className="m-0 text-sm font-semibold text-slate-900">
                   已确认信息
                 </h4>
@@ -3204,7 +3204,7 @@ function CaseCollaborationPanel({
                   ))
                 )}
               </div>
-              <div className="rounded-md border border-amber-200 bg-white p-3">
+              <div className="rounded-md border border-amber-200 bg-surface p-3">
                 <h4 className="m-0 text-sm font-semibold text-slate-900">
                   需要补充或核实
                 </h4>
@@ -3247,7 +3247,7 @@ function CaseCollaborationPanel({
           <div className="mt-3 flex gap-2">
             <select
               aria-label="周边资源类别"
-              className="min-h-10 flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm"
+              className="min-h-10 flex-1 rounded-md border border-slate-300 bg-surface px-3 text-sm"
               value={poiCategory}
               onChange={(event) => {
                 setPoiCategory(event.target.value);
@@ -3279,7 +3279,7 @@ function CaseCollaborationPanel({
             </Button>
           </div>
           {pois && (
-            <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
+            <div className="mt-3 rounded-md border border-slate-200 bg-surface p-3">
               {pois.fallback_message && (
                 <p className="m-0 text-xs leading-5 text-amber-800">
                   {pois.fallback_message}
@@ -3416,7 +3416,7 @@ function CaseCollaborationPanel({
 
       {isCommander && (
         <div className="min-w-0">
-          <div className="rounded-md border border-slate-200 bg-white p-3">
+          <div className="rounded-md border border-slate-200 bg-surface p-3">
             <div className="flex items-center justify-between gap-3">
               <h3 className="m-0 text-base font-bold text-slate-950">
                 经授权案件摘要
@@ -3522,7 +3522,7 @@ function CaseCollaborationPanel({
               暂无待审核摘要。审核一条线索后，系统会自动生成。
             </p>
           ) : (
-            <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
+            <div className="mt-3 rounded-md border border-slate-200 bg-surface p-3">
               <Chip size="sm" variant="soft">
                 <Chip.Label>
                   {statusLabels[summaryDraft.status] ?? summaryDraft.status}
@@ -3718,7 +3718,7 @@ function CaseCollaborationPanel({
             </div>
           )}
           {summaryVersions.length > 1 && (
-            <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
+            <div className="mt-3 rounded-md border border-slate-200 bg-surface p-3">
               <h4 className="m-0 text-sm font-semibold text-slate-900">
                 版本与差异
               </h4>
@@ -3858,7 +3858,7 @@ function ClueDraftReviewCard({
   ];
 
   return (
-    <div className="mt-3 rounded-md border border-amber-200 bg-white p-3">
+    <div className="mt-3 rounded-md border border-amber-200 bg-surface p-3">
       <p className="m-0 whitespace-pre-wrap text-sm leading-6 text-slate-700">
         {draft.content}
       </p>
@@ -4138,14 +4138,14 @@ function ReviewButton({
         {label}
       </Button>
       <AlertDialog.Backdrop
-        className="fixed inset-0 z-50 bg-slate-950/40 p-4"
+        className="fixed inset-0 z-50 bg-[#020617]/40 p-4"
         isKeyboardDismissDisabled={false}
       >
         <AlertDialog.Container className="grid min-h-full place-items-center">
           <AlertDialog.Dialog
             role="dialog"
             aria-labelledby={`review-confirmation-${clueId}`}
-            className="w-full max-w-md rounded-md bg-white p-5 shadow-xl"
+            className="w-full max-w-md rounded-md bg-surface p-5 shadow-xl"
           >
             <h4
               id={`review-confirmation-${clueId}`}
@@ -4224,7 +4224,7 @@ function RelatedCluePicker({
       />
       <select
         aria-label="选择关联线索"
-        className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+        className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
         value={selectedId}
         onChange={(event) => onChange(event.target.value, query)}
       >

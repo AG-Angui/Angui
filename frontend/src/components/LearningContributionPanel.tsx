@@ -114,8 +114,8 @@ export function LearningContributionPanel({
   };
 
   return (
-    <details className="learning-contribution mb-7 border-y border-slate-200 bg-white">
-      <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-brand-700">
+    <details className="learning-contribution mb-7 border-y border-slate-200 bg-surface">
+      <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-brand-ink">
         分享资料与申请分类
       </summary>
       <section aria-labelledby={titleId}>
@@ -155,7 +155,7 @@ export function LearningContributionPanel({
           <label className="grid gap-1 text-sm text-slate-700">
             分类
             <select
-              className="h-10 rounded-md border border-slate-300 bg-white px-3"
+              className="h-10 rounded-md border border-slate-300 bg-surface px-3"
               value={draft.category_id ?? ""}
               onChange={(event) =>
                 setDraft({ ...draft, category_id: event.target.value || null })

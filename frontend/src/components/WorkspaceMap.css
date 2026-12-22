@@ -1,7 +1,7 @@
-﻿.workspace-map {
-  --map-accent: #006e65;
-  --map-accent-hover: #00544e;
-  --map-tint: #edf6f3;
+.workspace-map {
+  --map-accent: var(--accent);
+  --map-accent-hover: light-dark(#00544e, var(--accent-hover));
+  --map-tint: light-dark(#edf6f3, var(--color-brand-50));
   display: flex;
   height: 100%;
   min-width: 0;
@@ -60,14 +60,14 @@
 .map-area-actions .map-area-primary {
   border-color: var(--map-accent);
   background: var(--map-accent);
-  color: white;
+  color: var(--accent-foreground);
 }
 .workspace-map-toolbar .workspace-map-draw-primary:hover:not(:disabled),
 .workspace-map-tool-card .workspace-map-draw-primary:hover:not(:disabled),
 .map-area-actions .map-area-primary:hover:not(:disabled) {
   border-color: var(--map-accent-hover);
   background: var(--map-accent-hover);
-  color: white;
+  color: var(--accent-foreground);
 }
 .workspace-map-shape-tools {
   display: flex;
@@ -310,7 +310,7 @@
 }
 .workspace-map-marker.marker-clue,
 .workspace-map-marker.marker-location_clue {
-  border-color: #b95420;
+  border-color: light-dark(#b95420, var(--color-login-warning));
 }
 .workspace-map-vertex {
   display: grid;
@@ -321,7 +321,7 @@
   border: 2px solid white;
   border-radius: 50%;
   background: var(--map-accent);
-  color: white;
+  color: var(--accent-foreground);
   font-size: 11px;
   box-shadow: 0 1px 5px #19353472;
   cursor: move;
@@ -416,10 +416,10 @@
 }
 .workspace-map [data-status="candidate"],
 .workspace-map [data-status="pending_review"] {
-  color: #8c4311;
+  color: light-dark(#8c4311, var(--color-login-warning));
 }
 .workspace-map [data-status="rejected"] {
-  color: #9e342a;
+  color: light-dark(#9e342a, var(--danger));
 }
 .workspace-map [data-status="approved"] {
   color: var(--map-accent);
@@ -465,7 +465,7 @@
   gap: 8px;
 }
 .map-area-panel [role="alert"] {
-  color: #9e342a;
+  color: light-dark(#9e342a, var(--danger));
 }
 @media (max-width: 767px) {
   .workspace-map-toolbar button,

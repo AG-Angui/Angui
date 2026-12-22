@@ -32,18 +32,18 @@
 .avd p,
 .avd-origin {
   font-size: 14px;
-  color: #556e75;
+  color: light-dark(#556e75, var(--muted));
   line-height: 1.7;
 }
 .avd header p,
 .avd-title strong {
   font-size: 14px;
   font-weight: 650;
-  color: #006e65;
+  color: var(--accent);
 }
 .avd header span,
 .avd h3 span {
-  color: #556e75;
+  color: light-dark(#556e75, var(--muted));
   font-weight: 400;
   font-size: 13px;
 }
@@ -69,8 +69,8 @@
   background: #00524b;
 }
 .avd footer button:disabled {
-  background: #edf2f0;
-  color: #617571;
+  background: light-dark(#edf2f0, var(--surface-secondary));
+  color: light-dark(#617571, var(--muted));
   cursor: default;
 }
 .avd-grid {
@@ -82,8 +82,8 @@
 .avd-card {
   border-radius: 16px;
   overflow: hidden;
-  background: white;
-  border: 1px solid #dbe5e2;
+  background: var(--surface);
+  border: 1px solid light-dark(#dbe5e2, var(--separator));
 }
 .avd-banner {
   padding: 24px 28px;
@@ -124,7 +124,7 @@
   flex: 1;
   height: 6px;
   border-radius: 5px;
-  background: #e9eeec;
+  background: light-dark(#e9eeec, var(--surface-secondary));
 }
 .avd-track [data-done="true"] {
   background: #159483;
@@ -137,7 +137,7 @@
   text-align: left;
 }
 .avd .avd-point:hover:enabled {
-  background: #f1f9f7;
+  background: light-dark(#f1f9f7, var(--color-brand-50));
 }
 .avd-point span {
   width: 24px;
@@ -145,13 +145,13 @@
   display: grid;
   place-items: center;
   flex: none;
-  border: 1px solid #819f96;
+  border: 1px solid light-dark(#819f96, var(--field-border));
   border-radius: 7px;
 }
 .avd-point[aria-pressed="true"] span {
   background: #006e65;
   color: white;
-  border-color: #006e65;
+  border-color: var(--accent);
 }
 .avd-point p,
 .avd-person p,
@@ -160,7 +160,7 @@
   margin-top: 4px;
 }
 .avd footer {
-  border-top: 1px solid #e3ece9;
+  border-top: 1px solid light-dark(#e3ece9, var(--separator));
   padding: 18px 26px;
 }
 .avd footer button {
@@ -173,7 +173,7 @@
 }
 .avd aside h3 {
   padding: 15px 22px;
-  border-bottom: 1px solid #e3ece9;
+  border-bottom: 1px solid light-dark(#e3ece9, var(--separator));
 }
 .avd-person,
 .avd-report {
@@ -181,12 +181,12 @@
   overflow-wrap: anywhere;
 }
 .avd-report + .avd-report {
-  border-top: 1px solid #e3ece9;
+  border-top: 1px solid light-dark(#e3ece9, var(--separator));
 }
 .avd-report span {
   float: right;
   font-size: 13px;
-  color: #98471a;
+  color: light-dark(#98471a, var(--color-login-warning));
 }
 .avd .avd-person {
   gap: 15px;
@@ -202,8 +202,8 @@
   border-radius: 16px;
   align-items: flex-start;
   padding: 20px;
-  background: #fff3e3;
-  color: #87410f;
+  background: light-dark(#fff3e3, var(--color-login-warning-soft));
+  color: light-dark(#87410f, var(--color-login-warning));
   gap: 12px;
 }
 .avd-notice svg {
@@ -236,10 +236,10 @@
 .avd :is(select, textarea) {
   border-radius: 8px;
   padding: 10px;
-  border: 1px solid #cbdad8;
+  border: 1px solid light-dark(#cbdad8, var(--separator));
   width: 100%;
   resize: vertical;
-  background: white;
+  background: var(--surface);
 }
 @media (max-width: 900px) {
   .avd-grid {

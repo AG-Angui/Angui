@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowUpRight, MapPinHouse } from "lucide-react";
+import { applySystemColorScheme } from "../colorScheme";
+import "../index.css";
 import "./demo.css";
 import Home from "./Home";
 import Family from "./Family";
@@ -29,7 +31,7 @@ function Demo() {
   }, [title]);
   return (
     <>
-      <header className={id === "home" ? "demo-bar demo-bar-home" : "demo-bar"}>
+      <header className="demo-bar">
         <div className="demo-inner">
           <a className="demo-brand" href="#home">
             <MapPinHouse size={34} strokeWidth={2.25} />
@@ -57,4 +59,6 @@ function Demo() {
     </>
   );
 }
+const stopWatchingColorScheme = applySystemColorScheme();
+import.meta.hot?.dispose(stopWatchingColorScheme);
 createRoot(document.getElementById("root")!).render(<Demo />);

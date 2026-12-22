@@ -23,7 +23,7 @@ function localizedKnowledgeStatus(status: string) {
 
 function CompactStatusTag({ status }: { status: string }) {
   return (
-    <span className="inline-flex max-w-full items-center rounded-full border border-brand-100 bg-brand-50 px-2.5 py-1 text-xs font-medium leading-5 text-brand-700">
+    <span className="inline-flex max-w-full items-center rounded-full border border-brand-100 bg-brand-50 px-2.5 py-1 text-xs font-medium leading-5 text-brand-ink">
       <span className="break-words">{localizedKnowledgeStatus(status)}</span>
     </span>
   );
@@ -112,7 +112,7 @@ export function KnowledgeLibraryTable({
       {compact ? (
         <>
           <div
-            className="hidden overflow-hidden rounded-md border border-slate-200 bg-white md:block"
+            className="hidden overflow-hidden rounded-md border border-slate-200 bg-surface md:block"
             aria-busy={loading}
           >
             <table className="w-full table-fixed text-left text-sm">
@@ -186,7 +186,7 @@ export function KnowledgeLibraryTable({
             {data?.items.map((item) => (
               <article
                 key={item.knowledge_item_id}
-                className="min-w-0 overflow-hidden rounded-md border border-slate-200 bg-white p-4"
+                className="min-w-0 overflow-hidden rounded-md border border-slate-200 bg-surface p-4"
               >
                 <div className="min-w-0">
                   <p className="mb-3 break-words text-base font-semibold leading-6 text-slate-800">
@@ -224,7 +224,7 @@ export function KnowledgeLibraryTable({
               </article>
             ))}
             {!loading && !error && data?.items.length === 0 && (
-              <p className="rounded-md border border-slate-200 bg-white p-6 text-center text-slate-500">
+              <p className="rounded-md border border-slate-200 bg-surface p-6 text-center text-slate-500">
                 暂无条目
               </p>
             )}

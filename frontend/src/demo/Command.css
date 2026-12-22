@@ -3,7 +3,7 @@
   margin: auto;
   padding: 32px 0 56px;
   font-size: 14px;
-  color: #142f36;
+  color: var(--foreground);
 }
 .agc button {
   cursor: pointer;
@@ -20,8 +20,8 @@
     color 0.16s;
 }
 .agc button:hover {
-  color: #006e65;
-  background: #edf6f3;
+  color: var(--accent);
+  background: light-dark(#edf6f3, var(--color-brand-50));
 }
 .agc-top,
 .agc h2,
@@ -41,12 +41,12 @@
 }
 .agc-id {
   font-weight: 650;
-  color: #006e65;
+  color: var(--accent);
 }
 .agc-id span {
   font-size: 13px;
   font-weight: 450;
-  color: #5a7279;
+  color: light-dark(#5a7279, var(--muted));
   margin-left: 6px;
 }
 .agc h1 {
@@ -57,7 +57,7 @@
 }
 .agc-meta {
   gap: 18px;
-  color: #556e75;
+  color: light-dark(#556e75, var(--muted));
   flex-wrap: wrap;
 }
 .agc .agc-primary {
@@ -73,20 +73,20 @@
   color: white;
 }
 .agc nav {
-  border-bottom: 1px solid #d5e1de;
+  border-bottom: 1px solid light-dark(#d5e1de, var(--separator));
   margin: 18px 0 20px;
   gap: 32px;
 }
 .agc nav button {
   height: 52px;
-  color: #566d71;
+  color: light-dark(#566d71, var(--muted));
   font-weight: 600;
   border-bottom: 3px solid transparent;
   padding: 0 4px;
 }
 .agc nav button[aria-pressed="true"] {
-  color: #006e65;
-  border-color: #006e65;
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .agc-grid {
   display: grid;
@@ -94,8 +94,8 @@
   gap: 20px;
 }
 .agc-panel {
-  background: white;
-  border: 1px solid #dbe5e2;
+  background: var(--surface);
+  border: 1px solid light-dark(#dbe5e2, var(--separator));
   border-radius: 16px;
   overflow: hidden;
   margin-bottom: 20px;
@@ -109,12 +109,12 @@
   padding: 0 22px;
   margin: 0;
   min-height: 62px;
-  border-bottom: 1px solid #e4ebe9;
+  border-bottom: 1px solid light-dark(#e4ebe9, var(--separator));
 }
 .agc h2 small {
   font-size: 12px;
-  background: #fff1de;
-  color: #994913;
+  background: light-dark(#fff1de, var(--color-login-warning-soft));
+  color: light-dark(#994913, var(--color-login-warning));
   padding: 4px 10px;
   border-radius: 8px;
 }
@@ -124,7 +124,7 @@
   width: 100%;
   gap: 14px;
   min-height: 90px;
-  border-bottom: 1px solid #edf1f0;
+  border-bottom: 1px solid light-dark(#edf1f0, var(--separator));
   flex: 1;
 }
 .agc-row > span:not(.agc-number) {
@@ -137,30 +137,30 @@
 }
 .agc-row span span {
   display: block;
-  color: #5b7177;
+  color: light-dark(#5b7177, var(--muted));
   font-size: 13px;
   margin-top: 6px;
 }
 .agc-row svg {
-  color: #71878b;
+  color: light-dark(#71878b, var(--muted));
   flex-shrink: 0;
 }
 .agc-number {
   display: grid;
   place-items: center;
-  background: #fff0de;
-  color: #a34c0b;
+  background: light-dark(#fff0de, var(--color-login-warning-soft));
+  color: light-dark(#a34c0b, var(--color-login-warning));
   width: 32px;
   height: 32px;
   border-radius: 50%;
   font-weight: 700;
 }
 .agc-number[data-done="true"] {
-  color: #006e65;
-  background: #e3f3ef;
+  color: var(--accent);
+  background: light-dark(#e3f3ef, var(--color-brand-50));
 }
 .agc .agc-link {
-  color: #006e65;
+  color: var(--accent);
   font-size: 14px;
   font-weight: 600;
   min-height: 48px;
@@ -170,12 +170,12 @@
   grid-template-columns: repeat(4, 1fr);
 }
 .agc-teams button + button {
-  border-left: 1px solid #e7efed;
+  border-left: 1px solid light-dark(#e7efed, var(--separator));
 }
 .agc-legend {
   font-size: 12px;
   font-weight: 450;
-  color: #50696f;
+  color: light-dark(#50696f, var(--muted));
   gap: 5px;
 }
 .agc-legend i {
@@ -190,8 +190,8 @@
 }
 .agc-legend i:last-child {
   border-radius: 2px;
-  border: 1px dashed #006e65;
-  background: #dbefea;
+  border: 1px dashed var(--accent);
+  background: light-dark(#dbefea, var(--color-brand-50));
 }
 .agc-map {
   position: relative;
@@ -206,7 +206,7 @@
 }
 .agc-label {
   font-size: 12px;
-  color: #536b70;
+  color: light-dark(#536b70, var(--muted));
   position: absolute;
   transform: translate(-50%, -50%) rotate(-12deg);
   white-space: nowrap;
@@ -249,7 +249,7 @@
   position: absolute;
   right: 16px;
   bottom: 16px;
-  background: white;
+  background: var(--surface);
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 2px 8px #19353424;
@@ -266,9 +266,9 @@
   position: absolute;
   bottom: 8px;
   left: 10px;
-  background: #fffd;
+  background: color-mix(in srgb, var(--surface) 87%, transparent);
   padding: 2px 6px;
-  color: #50656a;
+  color: light-dark(#50656a, var(--muted));
 }
 .agc dialog {
   width: min(420px, 92%);
@@ -277,7 +277,7 @@
   margin: auto;
   padding: 25px;
   color: inherit;
-  background: white;
+  background: var(--surface);
 }
 .agc dialog::backdrop {
   background: #122e3580;
@@ -291,7 +291,7 @@
 .agc dialog small,
 .agc dt {
   font-size: 14px;
-  color: #586f76;
+  color: light-dark(#586f76, var(--muted));
 }
 .agc dialog p {
   margin: 20px 0;
@@ -305,7 +305,7 @@
 .agc dialog select {
   display: block;
   width: 100%;
-  border: 1px solid #bdceca;
+  border: 1px solid light-dark(#bdceca, var(--separator));
   border-radius: 8px;
   padding: 12px;
   margin-top: 8px;
@@ -328,7 +328,7 @@
 .agc dl > div {
   display: flex;
   padding: 18px 22px;
-  border-bottom: 1px solid #edf1f0;
+  border-bottom: 1px solid light-dark(#edf1f0, var(--separator));
 }
 .agc dt {
   min-width: 100px;

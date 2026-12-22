@@ -1,11 +1,11 @@
 ﻿.fd-root {
   --fd-green: #006e65;
-  --fd-line: #dce6e3;
-  --fd-muted: #58706f;
+  --fd-line: var(--separator);
+  --fd-muted: light-dark(#58706f, var(--muted));
   width: min(1110px, 92%);
   margin: 0 auto;
   padding: 34px 0 60px;
-  color: #142f36;
+  color: var(--foreground);
   line-height: 1.55;
 }
 .fd-root :is(h1, h2, p, fieldset, legend) {
@@ -59,7 +59,7 @@
   align-items: start;
 }
 .fd-card {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--fd-line);
   border-radius: 16px;
   box-shadow: 0 3px 12px #152f2905;
@@ -83,7 +83,7 @@
   top: calc(50% + 20px);
   left: 30px;
   height: 35px;
-  border-left: 1px dashed #c2d2cf;
+  border-left: 1px dashed light-dark(#c2d2cf, var(--separator));
 }
 .fd-steps b {
   width: 33px;
@@ -91,7 +91,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #eee;
+  background: light-dark(#eee, var(--surface-secondary));
   font-size: 15px;
   color: var(--fd-muted);
 }
@@ -104,8 +104,8 @@
 }
 .fd-steps [aria-current],
 .fd-steps button:enabled:hover {
-  background: #e8f6f2;
-  color: var(--fd-green);
+  background: light-dark(#e8f6f2, var(--color-brand-50));
+  color: var(--accent);
 }
 .fd-steps button:enabled b {
   background: var(--fd-green);
@@ -116,10 +116,10 @@
   gap: 10px;
   margin-top: 18px;
   padding: 19px;
-  border: 1px solid #f9dfbf;
-  background: #fff6ea;
+  border: 1px solid light-dark(#f9dfbf, var(--color-login-warning-line));
+  background: light-dark(#fff6ea, var(--color-login-warning-soft));
   border-radius: 15px;
-  color: #85400f;
+  color: light-dark(#85400f, var(--color-login-warning));
 }
 .fd-alert svg {
   flex: none;
@@ -143,7 +143,7 @@
   font-weight: 700;
 }
 .fd-heading span {
-  color: var(--fd-green);
+  color: var(--accent);
   font-weight: 600;
 }
 .fd-body {
@@ -212,12 +212,12 @@
 }
 .fd-field :is(input, textarea),
 .fd-options button {
-  border: 1px solid #cbdad8;
+  border: 1px solid light-dark(#cbdad8, var(--separator));
   font: inherit;
   color: inherit;
   font-weight: 400;
   border-radius: 9px;
-  background: white;
+  background: var(--surface);
   width: 100%;
   min-width: 0;
   padding: 10px 14px;
@@ -236,9 +236,9 @@
   padding: 10px 3px;
 }
 .fd-options button[aria-pressed="true"] {
-  background: #ebf8f4;
-  border-color: var(--fd-green);
-  color: var(--fd-green);
+  background: light-dark(#ebf8f4, var(--color-brand-50));
+  border-color: var(--accent);
+  color: var(--accent);
   font-weight: 600;
 }
 .fd-tip {
@@ -274,7 +274,7 @@
   font-size: 14px;
 }
 .fd-map input {
-  border: 1px solid #cbdad8;
+  border: 1px solid light-dark(#cbdad8, var(--separator));
   min-width: 0;
   flex: 1;
 }
@@ -283,8 +283,8 @@
   align-items: center;
   gap: 5px;
   justify-content: center;
-  background: #e6f4ef;
-  color: #00645b;
+  background: light-dark(#e6f4ef, var(--color-brand-50));
+  color: light-dark(#00645b, var(--accent));
   font-weight: 600;
 }
 .fd-map ul {
@@ -295,25 +295,25 @@
   text-align: left;
   display: grid;
   justify-content: start;
-  background: white;
+  background: var(--surface);
   width: 100%;
-  border-bottom: 1px solid #dce6e3;
+  border-bottom: 1px solid var(--separator);
 }
 .fd-map small,
 .fd-map .text-xs {
-  color: #526962;
+  color: light-dark(#526962, var(--muted));
   font-size: 13px;
 }
 .fd-map [role="status"] {
   padding: 12px;
-  background: #f4f7f6;
+  background: var(--background);
   border-radius: 8px;
 }
 .fd-map [aria-label="位置确认地图"] {
   height: 290px;
   width: 100%;
   border-radius: 12px;
-  background: #eef4f3;
+  background: light-dark(#eef4f3, var(--surface-secondary));
   margin-bottom: 10px;
 }
 .fd-map .justify-end button {
@@ -343,7 +343,7 @@
   overflow-wrap: anywhere;
 }
 .fd-review button {
-  color: var(--fd-green);
+  color: var(--accent);
   flex: none;
 }
 .fd-finish {
@@ -354,7 +354,7 @@
   gap: 14px;
 }
 .fd-finish svg {
-  color: var(--fd-green);
+  color: var(--accent);
 }
 .fd-finish .fd-primary {
   margin: 12px auto;

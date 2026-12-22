@@ -73,12 +73,12 @@ export function CollaborationSpacePanel({
 
   return (
     <section
-      className="border border-slate-200 bg-white p-4 sm:p-5"
+      className="border border-slate-200 bg-surface p-4 sm:p-5"
       aria-labelledby="collaboration-space-title"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="m-0 text-xs font-semibold tracking-wide text-brand-700">
+          <p className="m-0 text-xs font-semibold tracking-wide text-brand-ink">
             行动协作
           </p>
           <h2
@@ -91,7 +91,7 @@ export function CollaborationSpacePanel({
             仅案件内指挥员和志愿者可进入。位置共享可随时撤回。
           </p>
         </div>
-        <Radio aria-hidden="true" className="text-brand-700" />
+        <Radio aria-hidden="true" className="text-brand-ink" />
       </div>
 
       {role === "commander" && (

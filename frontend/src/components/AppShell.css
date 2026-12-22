@@ -20,7 +20,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: 10px;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   text-decoration: none;
 }
 .app-shell-brand strong {

@@ -45,6 +45,7 @@ export namespace AMap {
 
     // 视图控制
     setZoom(zoom: number): void;
+    setMapStyle(style: string): void;
     getZoom(): number;
     setCenter(center: [number, number] | LngLat): void;
     getCenter(): LngLat;

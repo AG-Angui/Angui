@@ -1,6 +1,6 @@
 .public-home {
   min-height: 100svh;
-  background: #fafbf9;
+  background: light-dark(#fafbf9, var(--background));
   color: var(--foreground);
 }
 .public-header {
@@ -61,7 +61,7 @@
   white-space: nowrap;
 }
 .public-login:hover {
-  background: var(--color-brand-700);
+  background: light-dark(var(--color-brand-700), var(--accent-hover));
 }
 .public-home :is(a, button):focus-visible {
   outline: 3px solid var(--focus);
@@ -117,21 +117,5 @@
   }
   .public-home .ag-home-actions > * {
     flex: 1 0 auto;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .public-home {
-    color-scheme: dark;
-    --foreground: #edf6f4;
-    --surface: #182f36;
-    --separator: #41605f;
-    --muted: #b7ceca;
-    --accent: #8cdbc9;
-    --focus: var(--accent);
-    background: #101f25;
-  }
-  .public-login {
-    background: var(--color-brand-600);
   }
 }

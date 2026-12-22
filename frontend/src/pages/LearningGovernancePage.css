@@ -36,7 +36,7 @@
   color: var(--muted);
 }
 .governance-heading .governance-eyebrow {
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-size: 12px;
   font-weight: 600;
 }
@@ -272,7 +272,7 @@
   padding: 3px 10px;
   border-radius: 20px;
   background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-size: 12px;
   white-space: normal;
 }

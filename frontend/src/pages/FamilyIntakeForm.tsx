@@ -181,7 +181,7 @@ function IntakePhotoPreview({
   return source ? (
     <button
       type="button"
-      className="shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+      className="shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       title="查看大图"
       aria-label={`查看照片：${photo.original_filename}`}
       onClick={() => window.open(source, "_blank", "noopener,noreferrer")}
@@ -1439,7 +1439,7 @@ export function FamilyIntakeForm({
             void uploadPhoto(event.target.files?.[0]);
             event.currentTarget.value = "";
           }}
-          className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-60"
+          className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-700 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 ring-offset-surface disabled:opacity-60"
         />
         {photoError && (
           <p className="intake-field-error" role="alert">
@@ -1467,7 +1467,7 @@ export function FamilyIntakeForm({
             {photos.map((photo) => (
               <li
                 key={photo.id}
-                className="flex items-center gap-3 rounded border border-slate-200 bg-white p-2"
+                className="flex items-center gap-3 rounded border border-slate-200 bg-surface p-2"
               >
                 <IntakePhotoPreview
                   token={token ?? ""}
@@ -1523,7 +1523,7 @@ export function FamilyIntakeForm({
   if (!session) {
     return workspace(
       <section
-        className="border-y border-slate-200 bg-white px-4 py-6 sm:px-5"
+        className="border-y border-slate-200 bg-surface px-4 py-6 sm:px-5"
         aria-labelledby="intake-start-title"
       >
         <h2
@@ -1569,7 +1569,7 @@ export function FamilyIntakeForm({
   if (draft) {
     return workspace(
       <section
-        className="border-y border-slate-200 bg-white px-4 py-6 sm:px-5"
+        className="border-y border-slate-200 bg-surface px-4 py-6 sm:px-5"
         aria-labelledby="intake-draft-title"
       >
         <header className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-start">
@@ -1610,13 +1610,13 @@ export function FamilyIntakeForm({
         {error && <Alert>{error}</Alert>}
         <AssessmentList items={displayedAssessments} />
         <details className="mt-4">
-          <summary className="font-semibold text-brand-700">
+          <summary className="font-semibold text-brand-ink">
             查看原始整理内容与字段来源
           </summary>
           <DraftProfileReview draft={draft} onEditSource={openSourceEditor} />
         </details>
         <details className="mt-5">
-          <summary className="font-semibold text-brand-700">
+          <summary className="font-semibold text-brand-ink">
             画像版本与问询修订记录
           </summary>
           {!editSource && (
@@ -1654,7 +1654,7 @@ export function FamilyIntakeForm({
                   {profileVersions.slice(0, 8).map((version) => (
                     <li
                       key={version.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-3"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-surface p-3"
                     >
                       <span className="text-xs text-slate-700">
                         v{version.version} ·{" "}
@@ -1726,7 +1726,7 @@ export function FamilyIntakeForm({
           )}
           {!editSource && profileVersions.length > 0 && (
             <section
-              className="mt-3 rounded-md border border-slate-200 bg-white p-4"
+              className="mt-3 rounded-md border border-slate-200 bg-surface p-4"
               aria-label="画像草稿版本操作"
             >
               <h3 className="m-0 text-sm font-bold text-slate-950">
@@ -1959,7 +1959,7 @@ export function FamilyIntakeForm({
                   .map((revision) => (
                     <li
                       key={revision.id}
-                      className="flex flex-col gap-2 rounded-md border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-2 rounded-md border border-slate-200 bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0">
                         <strong className="text-xs text-slate-900">
@@ -2021,7 +2021,7 @@ export function FamilyIntakeForm({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="text-xs font-semibold text-brand-700">
+                <span className="text-xs font-semibold text-brand-ink">
                   返回问询修改
                 </span>
                 <h3
@@ -2085,7 +2085,7 @@ export function FamilyIntakeForm({
           >
             <div className="flex items-start gap-2">
               <CheckCircle2
-                className="mt-0.5 shrink-0 text-brand-700"
+                className="mt-0.5 shrink-0 text-brand-ink"
                 size={18}
                 aria-hidden="true"
               />
@@ -2270,7 +2270,7 @@ export function FamilyIntakeForm({
 
   return workspace(
     <section
-      className="border-y border-slate-200 bg-white px-4 py-6 sm:px-5"
+      className="border-y border-slate-200 bg-surface px-4 py-6 sm:px-5"
       aria-labelledby="intake-question-title"
     >
       <header className="border-b border-slate-100 pb-4">
@@ -2360,7 +2360,7 @@ export function FamilyIntakeForm({
                 aria-invalid={Boolean(fieldErrors.answer)}
                 value={answer}
                 onChange={(event) => setAnswer(event.target.value)}
-                className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+                className="h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
               >
                 <option value="">请选择</option>
                 <option value="已报警">已报警</option>
@@ -2703,7 +2703,7 @@ function InitialReviewPanel({
             return (
               <div
                 key={item.id}
-                className="rounded-md border border-amber-200 bg-white p-3 text-sm leading-6 text-slate-700"
+                className="rounded-md border border-amber-200 bg-surface p-3 text-sm leading-6 text-slate-700"
               >
                 <label className="flex cursor-pointer gap-3">
                   <input
@@ -2790,7 +2790,7 @@ function DraftProfileReview({
           return (
             <article
               key={field}
-              className="rounded-md border border-slate-200 bg-white p-4"
+              className="rounded-md border border-slate-200 bg-surface p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h4 className="m-0 text-sm font-bold text-slate-950">
@@ -3064,7 +3064,7 @@ function BasicInformationForm({
             onChange={(event) =>
               onChange({ ...value, gender: event.target.value })
             }
-            className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+            className="h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
           >
             <option value="">暂不确定</option>
             <option value="男">男</option>

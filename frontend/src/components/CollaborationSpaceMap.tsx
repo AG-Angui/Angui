@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { MapPinned } from "lucide-react";
 import { load as loadAmapLibrary } from "@amap/amap-jsapi-loader";
+import { getMapStyle, watchMapStyle } from "../mapColorScheme";
 import type { SpaceLocation, SpaceMember } from "../api/collaborationSpaces";
 
 type AmapMap = {
+  setMapStyle(style: string): void;
   destroy(): void;
   setFitView?(
     overlays?: unknown[],
@@ -23,7 +25,7 @@ type AmapMarker = {
 type AmapApi = {
   Map: new (
     element: HTMLDivElement,
-    options: { center: [number, number]; zoom: number },
+    options: { center: [number, number]; zoom: number; mapStyle: string },
   ) => AmapMap;
   Marker: new (options: {
     position: [number, number];
@@ -83,6 +85,7 @@ export function CollaborationSpaceMap({
   const [message, setMessage] = useState("");
   useEffect(() => {
     let cancelled = false;
+    let stopWatchingMapStyle: (() => void) | undefined;
     let instance: AmapMap | undefined;
     const mountedMarkers = markers.current;
     hasViewport.current = false;
@@ -98,7 +101,9 @@ export function CollaborationSpaceMap({
         instance = new api.Map(element.current, {
           center: [116.397428, 39.90923],
           zoom: 5,
+          mapStyle: getMapStyle(),
         });
+        stopWatchingMapStyle = watchMapStyle(instance);
         const preserveViewport = () => {
           hasViewport.current = true;
         };
@@ -114,6 +119,7 @@ export function CollaborationSpaceMap({
       cancelled = true;
       mountedMarkers.forEach(({ marker }) => marker.setMap(null));
       mountedMarkers.clear();
+      stopWatchingMapStyle?.();
       instance?.destroy();
     };
   }, []);
@@ -179,7 +185,7 @@ export function CollaborationSpaceMap({
 
   return (
     <div
-      className="mt-3 overflow-hidden rounded-md border border-slate-200 bg-white"
+      className="mt-3 overflow-hidden rounded-md border border-slate-200 bg-surface"
       aria-label="协作成员位置地图"
     >
       <div className="flex items-center gap-1 border-b border-slate-200 px-3 py-2 text-xs font-medium text-slate-700">

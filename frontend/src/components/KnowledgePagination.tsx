@@ -17,7 +17,7 @@ export function KnowledgePagination({
   return (
     <nav
       aria-label={label}
-      className="flex flex-wrap items-center gap-3 border-y border-slate-200 bg-white px-3 py-3 text-sm"
+      className="flex flex-wrap items-center gap-3 border-y border-slate-200 bg-surface px-3 py-3 text-sm"
     >
       <span>
         共 {total} 条 · 第 {page} / {pages} 页
@@ -26,7 +26,7 @@ export function KnowledgePagination({
         每页
         <select
           aria-label={label + "每页条数"}
-          className="rounded border border-slate-300 bg-white p-1"
+          className="rounded border border-slate-300 bg-surface p-1"
           value={size}
           disabled={disabled}
           onChange={(event) => onChange(1, Number(event.target.value))}

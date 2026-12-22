@@ -63,7 +63,7 @@ export function CaseLocationSelect({
       <label className="block space-y-1 text-sm text-slate-700">
         <span>{label}</span>
         <select
-          className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+          className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
           value={value}
           onFocus={() => {
             if (caseId && token) setRevision((previous) => previous + 1);

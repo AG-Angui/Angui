@@ -62,7 +62,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
 }
 .family-progress-code {
   margin-top: 8px;
@@ -90,7 +90,7 @@
 .family-progress-status-label {
   font-size: 18px;
   font-weight: 650;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
 }
 .family-progress-icon {
   display: grid;
@@ -165,7 +165,7 @@
 .family-progress-eyebrow {
   margin-bottom: 4px;
   font-size: 12px;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
 }
 .family-progress-contract-note {
   margin-top: 12px;
@@ -228,7 +228,7 @@
   padding: 1px 8px;
   border-radius: 20px;
   font-size: 12px;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   background: var(--color-brand-50);
 }
 .family-progress-event time {
@@ -264,7 +264,7 @@
 .family-progress-actions a {
   display: flex;
   align-items: center;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   border-bottom: 1px solid var(--separator);
 }
 .family-progress-actions a:hover {

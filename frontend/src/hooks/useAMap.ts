@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AMapLoader from "@amap/amap-jsapi-loader";
 import type { AMap } from "../types/amap";
+import { getMapStyle, watchMapStyle } from "../mapColorScheme";
 
 interface UseAMapOptions {
   container: HTMLElement | null;
@@ -42,6 +43,7 @@ export function useAMap({
     let animationFrameId: number | null = null;
     let tileTimeout: number | null = null;
     let mapInstance: AMap.Map | null = null;
+    let stopWatchingMapStyle: (() => void) | undefined;
     setLoading(true);
     setError(null);
 
@@ -84,9 +86,10 @@ export function useAMap({
               viewMode,
               zoom,
               center: [longitude, latitude],
-              mapStyle: "amap://styles/normal",
+              mapStyle: getMapStyle(),
             }) as AMap.Map;
             mapInstance = instance;
+            stopWatchingMapStyle = watchMapStyle(instance);
             mapInstanceRef.current = instance;
             setAMapClass(AMap);
             if (waitForTiles) {
@@ -120,6 +123,7 @@ export function useAMap({
         window.cancelAnimationFrame(animationFrameId);
       }
       if (tileTimeout !== null) window.clearTimeout(tileTimeout);
+      stopWatchingMapStyle?.();
       mapInstance?.destroy();
       if (mapInstanceRef.current === mapInstance) {
         mapInstanceRef.current = null;

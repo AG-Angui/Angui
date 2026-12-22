@@ -127,7 +127,7 @@ function Field({
 }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1.5 block text-sm font-semibold text-[#49615d]">
+      <span className="mb-1.5 block text-sm font-semibold text-[color:light-dark(#49615d,#c9ddd9)]">
         {label}
         {required ? " *" : ""}
       </span>
@@ -137,7 +137,7 @@ function Field({
 }
 
 const inputClass =
-  "min-h-11 w-full rounded-md border border-[#cfe0dc] bg-white px-3 py-2 text-sm text-[#183330] outline-none transition focus:border-[#0d5b56] focus:ring-2 focus:ring-[#dff0ec] disabled:cursor-not-allowed disabled:bg-slate-100";
+  "min-h-11 w-full rounded-md border border-[color:light-dark(#cfe0dc,#52726e)] bg-surface px-3 py-2 text-sm text-[color:light-dark(#183330,#edf6f4)] outline-none transition focus:border-[color:light-dark(#0d5b56,#96e3d4)] focus:ring-2 focus:ring-[color:light-dark(#dff0ec,#335856)] disabled:cursor-not-allowed disabled:bg-slate-100";
 
 type ProfileDraft = {
   display_name: string;
@@ -205,17 +205,17 @@ function ElderProfileEditor({
       onSubmit={(event) => void submit(event)}
     >
       <div>
-        <h3 className="text-lg font-bold text-[#183330]">
+        <h3 className="text-lg font-bold text-[color:light-dark(#183330,#edf6f4)]">
           人物摘要补充 / 更正
         </h3>
-        <p className="mt-1 text-sm text-[#667a78]">
+        <p className="mt-1 text-sm text-[color:light-dark(#667a78,#b7ceca)]">
           每次保存都会保留前后版本；案件状态、成员和任务信息不在此表单中。
         </p>
       </div>
       {ageError && (
         <p
           role="alert"
-          className="rounded-md border border-[#f1c7c5] bg-white px-3 py-2 text-sm text-[#9e2b28]"
+          className="rounded-md border border-[color:light-dark(#f1c7c5,#8b4b51)] bg-surface px-3 py-2 text-sm text-[color:light-dark(#9e2b28,#ff9b9b)]"
         >
           {ageError}
         </p>
@@ -623,15 +623,15 @@ function FamilyCaseProgressView() {
   if (!detail || !progress)
     return (
       <div className="family-progress">
-        <div className="mx-auto max-w-xl border border-[#d8e3e0] bg-white p-6">
-          <p role="alert" className="text-sm text-[#9e2b28]">
+        <div className="mx-auto max-w-xl border border-[color:light-dark(#d8e3e0,#41605f)] bg-surface p-6">
+          <p role="alert" className="text-sm text-[color:light-dark(#9e2b28,#ff9b9b)]">
             {error || "找不到这份家属案件。"}
           </p>
           <Button variant="secondary" onPress={() => void load()}>
             重试加载
           </Button>
           <Link
-            className="mt-5 inline-flex text-sm font-semibold text-[#0d5b56]"
+            className="mt-5 inline-flex text-sm font-semibold text-[color:light-dark(#0d5b56,#96e3d4)]"
             to="/family"
           >
             返回家属端
@@ -685,7 +685,7 @@ function FamilyCaseProgressView() {
         {error && (
           <p
             role="alert"
-            className="mt-5 rounded-md border border-[#f1c7c5] bg-white px-4 py-3 text-sm text-[#9e2b28]"
+            className="mt-5 rounded-md border border-[color:light-dark(#f1c7c5,#8b4b51)] bg-surface px-4 py-3 text-sm text-[color:light-dark(#9e2b28,#ff9b9b)]"
           >
             {error}
           </p>
@@ -693,7 +693,7 @@ function FamilyCaseProgressView() {
         {notice && (
           <p
             role="status"
-            className="mt-5 rounded-md border border-[#bcded6] bg-[#eef7f5] px-4 py-3 text-sm text-[#0d5b56]"
+            className="mt-5 rounded-md border border-[color:light-dark(#bcded6,#4a7169)] bg-[color:light-dark(#eef7f5,#203d3d)] px-4 py-3 text-sm text-[color:light-dark(#0d5b56,#96e3d4)]"
           >
             {notice}
           </p>
@@ -836,30 +836,30 @@ function FamilyCaseProgressView() {
               </p>
             </section>
             <section
-              className="border border-[#d8e3e0] bg-white p-5"
+              className="border border-[color:light-dark(#d8e3e0,#41605f)] bg-surface p-5"
               aria-labelledby="elder-summary-title"
             >
               <h2
                 id="elder-summary-title"
-                className="text-base font-bold text-[#183330]"
+                className="text-base font-bold text-[color:light-dark(#183330,#edf6f4)]"
               >
                 老人资料摘要
               </h2>
               <dl className="mt-4 space-y-3 text-sm">
-                <div className="flex justify-between gap-3 border-b border-[#edf1f0] pb-2">
-                  <dt className="text-[#667a78]">年龄</dt>
+                <div className="flex justify-between gap-3 border-b border-[color:light-dark(#edf1f0,#33514f)] pb-2">
+                  <dt className="text-[color:light-dark(#667a78,#b7ceca)]">年龄</dt>
                   <dd className="font-semibold">
                     {detail.elder_profile.age ?? "未提供"}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-3 border-b border-[#edf1f0] pb-2">
-                  <dt className="text-[#667a78]">最后出现</dt>
+                <div className="flex justify-between gap-3 border-b border-[color:light-dark(#edf1f0,#33514f)] pb-2">
+                  <dt className="text-[color:light-dark(#667a78,#b7ceca)]">最后出现</dt>
                   <dd className="text-right font-semibold">
                     {dateLabel(detail.elder_profile.last_seen_at)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-[#667a78]">地点</dt>
+                  <dt className="text-[color:light-dark(#667a78,#b7ceca)]">地点</dt>
                   <dd className="text-right font-semibold">
                     {detail.elder_profile.last_seen_location || "未提供"}
                   </dd>
@@ -867,28 +867,28 @@ function FamilyCaseProgressView() {
               </dl>
             </section>
             <section
-              className="border border-[#d8e3e0] bg-white p-5"
+              className="border border-[color:light-dark(#d8e3e0,#41605f)] bg-surface p-5"
               aria-labelledby="materials-title"
             >
               <div className="flex items-center justify-between gap-2">
                 <h2
                   id="materials-title"
-                  className="text-base font-bold text-[#183330]"
+                  className="text-base font-bold text-[color:light-dark(#183330,#edf6f4)]"
                 >
                   资料管理
                 </h2>
                 <FileImage
                   size={18}
-                  className="text-[#1e7d74]"
+                  className="text-[color:light-dark(#1e7d74,#8cdbc9)]"
                   aria-hidden="true"
                 />
               </div>
-              <p className="mt-2 text-xs leading-5 text-[#667a78]">
+              <p className="mt-2 text-xs leading-5 text-[color:light-dark(#667a78,#b7ceca)]">
                 仅显示您本人提交的私有图片。上传会由服务端重新编码并移除非必要的
                 EXIF/GPS 元数据。
               </p>
               {visibleAttachments.length === 0 ? (
-                <p className="mt-4 border border-dashed border-[#bcd1cc] px-3 py-4 text-xs text-[#667a78]">
+                <p className="mt-4 border border-dashed border-[color:light-dark(#bcd1cc,#608079)] px-3 py-4 text-xs text-[color:light-dark(#667a78,#b7ceca)]">
                   暂无可查看的图片
                 </p>
               ) : (
@@ -896,7 +896,7 @@ function FamilyCaseProgressView() {
                   {visibleAttachments.map((item) => (
                     <li
                       key={item.id}
-                      className="overflow-hidden border border-[#d8e3e0] bg-[#fbfcfc]"
+                      className="overflow-hidden border border-[color:light-dark(#d8e3e0,#41605f)] bg-[color:light-dark(#fbfcfc,#14282e)]"
                     >
                       <button
                         type="button"
@@ -917,17 +917,17 @@ function FamilyCaseProgressView() {
                             className="h-32 w-full object-cover"
                           />
                         ) : (
-                          <div className="grid h-24 place-items-center text-xs text-[#667a78]">
+                          <div className="grid h-24 place-items-center text-xs text-[color:light-dark(#667a78,#b7ceca)]">
                             <ImageIcon size={18} aria-hidden="true" />{" "}
                             正在安全加载图片
                           </div>
                         )}
                       </button>
                       <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
-                        <span className="break-words text-[#49615d]">
+                        <span className="break-words text-[color:light-dark(#49615d,#c9ddd9)]">
                           {item.original_filename}
                         </span>
-                        <span className="shrink-0 text-[#667a78]">
+                        <span className="shrink-0 text-[color:light-dark(#667a78,#b7ceca)]">
                           {attachmentStatus(item)}
                         </span>
                       </div>
@@ -949,7 +949,7 @@ function FamilyCaseProgressView() {
                     }
                     type="file"
                     accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-                    className="block w-full text-sm text-[#49615d]"
+                    className="block w-full text-sm text-[color:light-dark(#49615d,#c9ddd9)]"
                     onChange={(event) =>
                       setAttachment(event.target.files?.[0] ?? null)
                     }
@@ -966,7 +966,7 @@ function FamilyCaseProgressView() {
                     )}{" "}
                     上传图片
                   </Button>
-                  <p className="text-xs text-[#667a78]">
+                  <p className="text-xs text-[color:light-dark(#667a78,#b7ceca)]">
                     支持 JPEG、PNG，最大{" "}
                     {formatBytes(resources.attachment_max_image_bytes)}。
                   </p>
@@ -977,7 +977,7 @@ function FamilyCaseProgressView() {
         </div>
         <div className="family-progress-editors">
           <section
-            className="border border-[#d8e3e0] bg-white"
+            className="border border-[color:light-dark(#d8e3e0,#41605f)] bg-surface"
             id="family-profile-editor"
             aria-labelledby="profile-title"
           >
@@ -992,12 +992,12 @@ function FamilyCaseProgressView() {
               }
             >
               <span>
-                <p className="text-sm font-semibold text-[#1e7d74]">
+                <p className="text-sm font-semibold text-[color:light-dark(#1e7d74,#8cdbc9)]">
                   家属可以补充
                 </p>
                 <h2
                   id="profile-title"
-                  className="mt-1 text-xl font-bold text-[#183330]"
+                  className="mt-1 text-xl font-bold text-[color:light-dark(#183330,#edf6f4)]"
                 >
                   补充或更正人物资料
                 </h2>
@@ -1018,7 +1018,7 @@ function FamilyCaseProgressView() {
           </section>
           {canAdd && (
             <section
-              className="border border-[#bcd1cc] bg-[#eef7f5]"
+              className="border border-[color:light-dark(#bcd1cc,#608079)] bg-[color:light-dark(#eef7f5,#203d3d)]"
               id="family-clue-form"
               aria-labelledby="new-clue-title"
             >
@@ -1035,17 +1035,17 @@ function FamilyCaseProgressView() {
                 <span className="flex items-center gap-3">
                   <MessageCirclePlus
                     size={21}
-                    className="text-[#0d5b56]"
+                    className="text-[color:light-dark(#0d5b56,#96e3d4)]"
                     aria-hidden="true"
                   />
                   <span>
                     <h2
                       id="new-clue-title"
-                      className="text-lg font-bold text-[#183330]"
+                      className="text-lg font-bold text-[color:light-dark(#183330,#edf6f4)]"
                     >
                       提交一条新线索
                     </h2>
-                    <p className="mt-1 text-sm text-[#49615d]">
+                    <p className="mt-1 text-sm text-[color:light-dark(#49615d,#c9ddd9)]">
                       只提交可核对的观察；提交后会进入人工审核。
                     </p>
                   </span>
@@ -1057,7 +1057,7 @@ function FamilyCaseProgressView() {
               </button>
               {openSection === "clue" && (
                 <form
-                  className="family-progress-clue-fields grid gap-5 border-t border-[#bcd1cc] p-5 sm:p-6"
+                  className="family-progress-clue-fields grid gap-5 border-t border-[color:light-dark(#bcd1cc,#608079)] p-5 sm:p-6"
                   onSubmit={(event) => void submitClue(event)}
                 >
                   <div className="space-y-4">
@@ -1234,52 +1234,52 @@ function FamilyCaseProgressView() {
 
         {canAdd && (
           <section
-            className="mt-5 border border-[#d8e3e0] bg-white p-5 sm:p-6"
+            className="mt-5 border border-[color:light-dark(#d8e3e0,#41605f)] bg-surface p-5 sm:p-6"
             aria-labelledby="places-title"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2
                   id="places-title"
-                  className="flex items-center gap-2 text-xl font-bold text-[#183330]"
+                  className="flex items-center gap-2 text-xl font-bold text-[color:light-dark(#183330,#edf6f4)]"
                 >
                   <MapPin
                     size={20}
-                    className="text-[#1e7d74]"
+                    className="text-[color:light-dark(#1e7d74,#8cdbc9)]"
                     aria-hidden="true"
                   />{" "}
                   常去地点
                 </h2>
-                <p className="mt-1 text-sm text-[#667a78]">
+                <p className="mt-1 text-sm text-[color:light-dark(#667a78,#b7ceca)]">
                   地点提交后由人工审核；可手动填写，也可用高德地图搜索或定位选点。
                 </p>
               </div>
-              <span className="text-xs font-semibold text-[#1e7d74]">
+              <span className="text-xs font-semibold text-[color:light-dark(#1e7d74,#8cdbc9)]">
                 提交后待人工审核
               </span>
             </div>
             <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
               <div>
-                <h3 className="text-sm font-bold text-[#49615d]">已提交地点</h3>
+                <h3 className="text-sm font-bold text-[color:light-dark(#49615d,#c9ddd9)]">已提交地点</h3>
                 {visiblePlaces.length === 0 ? (
-                  <p className="mt-3 border border-dashed border-[#bcd1cc] px-4 py-5 text-sm text-[#667a78]">
+                  <p className="mt-3 border border-dashed border-[color:light-dark(#bcd1cc,#608079)] px-4 py-5 text-sm text-[color:light-dark(#667a78,#b7ceca)]">
                     暂无可查看的补充地点
                   </p>
                 ) : (
-                  <ul className="mt-3 divide-y divide-[#edf1f0] border border-[#d8e3e0] bg-[#fbfcfc]">
+                  <ul className="mt-3 divide-y divide-[color:light-dark(#edf1f0,#33514f)] border border-[color:light-dark(#d8e3e0,#41605f)] bg-[color:light-dark(#fbfcfc,#14282e)]">
                     {visiblePlaces.map((item) => (
                       <li key={item.id} className="px-4 py-3 text-sm">
                         <div className="flex justify-between gap-3">
-                          <strong className="text-[#183330]">
+                          <strong className="text-[color:light-dark(#183330,#edf6f4)]">
                             {item.name}
                           </strong>
-                          <span className="shrink-0 text-xs text-[#667a78]">
+                          <span className="shrink-0 text-xs text-[color:light-dark(#667a78,#b7ceca)]">
                             {item.review_status === "confirmed"
                               ? "已审核"
                               : "待人工审核"}
                           </span>
                         </div>
-                        <p className="mt-1 text-[#667a78]">{item.address}</p>
+                        <p className="mt-1 text-[color:light-dark(#667a78,#b7ceca)]">{item.address}</p>
                       </li>
                     ))}
                   </ul>
@@ -1449,9 +1449,9 @@ function FamilyCaseProgressView() {
           onClose={() => setSelectedPreview(null)}
           aria-label={`${selectedPreview.name} 图片预览`}
         >
-          <div className="max-h-full max-w-4xl overflow-auto bg-white p-3">
+          <div className="max-h-full max-w-4xl overflow-auto bg-surface p-3">
             <div className="mb-3 flex items-center justify-between gap-4">
-              <strong className="truncate text-sm text-[#183330]">
+              <strong className="truncate text-sm text-[color:light-dark(#183330,#edf6f4)]">
                 {selectedPreview.name}
               </strong>
               <Button

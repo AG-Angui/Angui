@@ -41,7 +41,7 @@
 .learning-center summary,
 .learning-records button,
 .learning-ai-answer button {
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
 }
 .learning-center a {
   text-decoration: underline;
@@ -89,7 +89,7 @@
   justify-content: center;
   border-radius: 10px;
   background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
 }
 .learning-icon {
   width: 46px;
@@ -101,7 +101,7 @@
   height: 40px;
 }
 .learning-center .learning-eyebrow {
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -198,7 +198,7 @@
 .learning-categories button[aria-pressed="true"] {
   border-color: var(--color-brand-100);
   background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-weight: 650;
 }
 .learning-categories button:hover {
@@ -274,7 +274,7 @@
   font-size: 13px;
 }
 .learning-saved button[aria-pressed="true"] {
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   border-bottom-color: var(--color-brand-600);
   font-weight: 650;
 }
@@ -292,7 +292,7 @@
   min-height: 44px;
   border: 0;
   background: transparent;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   text-decoration: underline;
 }
 .learning-cards {
@@ -325,7 +325,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
 }
 .learning-bookmark:hover {
   background: var(--color-brand-50);
@@ -420,7 +420,7 @@
   padding: 12px;
   border-left: 3px solid var(--color-brand-600);
   background: var(--color-brand-50);
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -626,7 +626,7 @@
 }
 .learning-option-state {
   flex-shrink: 0;
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
   font-size: 12px;
   font-weight: 650;
 }
@@ -659,7 +659,7 @@
   overflow-wrap: anywhere;
 }
 .learning-answer-result.is-correct h2 {
-  color: var(--color-brand-700);
+  color: var(--color-brand-ink);
 }
 .learning-answer-result.is-incorrect h2 {
   color: var(--color-login-warning);

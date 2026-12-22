@@ -601,7 +601,7 @@ export function VoiceIntercomPanel({
       </div>
       {connection !== "已连接" && connection !== "重连中" ? (
         <button
-          className="mt-2 rounded bg-slate-800 px-3 py-1 text-sm text-white"
+          className="mt-2 rounded bg-[#1e293b] px-3 py-1 text-sm text-white"
           onClick={() => void join()}
           disabled={checkingDevices || connection === "正在连接"}
           type="button"
