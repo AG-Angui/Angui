@@ -15,6 +15,7 @@
     "test:e2e:ui": "node ./node_modules/@playwright/test/cli.js test --config=e2e/playwright.config.ts --ui"
   },
   "resolutions": {
+    "parse5": "8.1.1",
     "postcss": "^8.5.23",
     "undici": "^7.30.1"
   },
