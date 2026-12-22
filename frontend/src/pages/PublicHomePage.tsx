@@ -1,3 +1,4 @@
+import { ColorSchemeSelect } from "../components/ColorSchemeSelect";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
 import brandMark from "../../../assets/brand/angui-mark.svg";
@@ -25,9 +26,12 @@ export function PublicHomePage() {
             <Link to={serviceLinks.volunteer}>志愿者任务</Link>
             <Link to={serviceLinks.command}>指挥工作台</Link>
           </nav>
-          <Link to="/login" className="public-login">
-            登录平台 <ArrowUpRight size={17} aria-hidden="true" />
-          </Link>
+          <div className="color-scheme-actions">
+            <ColorSchemeSelect />
+            <Link to="/login" className="public-login">
+              登录平台 <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </header>
       <main>

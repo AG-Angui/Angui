@@ -1,3 +1,4 @@
+import { ColorSchemeSelect } from "../components/ColorSchemeSelect";
 import { Button, Input, Spinner } from "@heroui/react";
 import {
   ArrowLeft,
@@ -79,10 +80,13 @@ function PageHeader() {
       <a className="access-brand access-focus" href="/" aria-label="安归首页">
         安归<span>申请访问</span>
       </a>
-      <a className="access-back access-focus" href="/login">
-        <ArrowLeft size={16} aria-hidden="true" />
-        返回登录
-      </a>
+      <div className="color-scheme-actions">
+        <ColorSchemeSelect />
+        <a className="access-back access-focus" href="/login">
+          <ArrowLeft size={16} aria-hidden="true" />
+          返回登录
+        </a>
+      </div>
     </header>
   );
 }

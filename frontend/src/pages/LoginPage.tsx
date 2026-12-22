@@ -1,3 +1,4 @@
+import { ColorSchemeSelect } from "../components/ColorSchemeSelect";
 import { Button, Input, Modal, Spinner } from "@heroui/react";
 import {
   ArrowLeft,
@@ -189,13 +190,16 @@ export function LoginPage() {
               老人走失搜救协同平台
             </span>
           </a>
-          <a
-            href="#login-help"
-            onClick={() => setHelpOpen(true)}
-            className="login-focus inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm text-login-muted"
-          >
-            <CircleHelp size={18} aria-hidden="true" /> 登录帮助
-          </a>
+          <div className="color-scheme-actions">
+            <ColorSchemeSelect />
+            <a
+              href="#login-help"
+              onClick={() => setHelpOpen(true)}
+              className="login-focus inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm text-login-muted"
+            >
+              <CircleHelp size={18} aria-hidden="true" /> 登录帮助
+            </a>
+          </div>
         </div>
       </header>
 

@@ -1,3 +1,4 @@
+import { ColorSchemeSelect } from "./ColorSchemeSelect";
 import { Button, Spinner } from "@heroui/react";
 import { LogOut, UserRound } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -40,6 +41,7 @@ export function AppShell() {
           {current?.label ?? "总览工作台"}
         </span>
         <div className="app-shell-account">
+          <ColorSchemeSelect />
           <Link to="/profile" className="app-shell-user" aria-label="个人账户">
             <span className="app-shell-avatar" aria-hidden="true">
               <UserRound size={18} />

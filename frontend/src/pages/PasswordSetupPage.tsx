@@ -1,3 +1,4 @@
+import { ColorSchemeSelect } from "../components/ColorSchemeSelect";
 import { Button, Input, Spinner } from "@heroui/react";
 import {
   ArrowLeft,
@@ -183,10 +184,13 @@ export function PasswordSetupPage() {
             <img src={brandMark} alt="" width={32} height={32} />
             安归
           </a>
-          <a className="password-setup-back password-setup-focus" href="/login">
-            <ArrowLeft size={16} aria-hidden="true" />
-            返回登录
-          </a>
+          <div className="color-scheme-actions">
+            <ColorSchemeSelect />
+            <a className="password-setup-back password-setup-focus" href="/login">
+              <ArrowLeft size={16} aria-hidden="true" />
+              返回登录
+            </a>
+          </div>
         </div>
       </header>
       <main

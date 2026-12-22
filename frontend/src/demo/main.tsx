@@ -1,7 +1,8 @@
+import { ColorSchemeSelect } from "../components/ColorSchemeSelect";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowUpRight, MapPinHouse } from "lucide-react";
-import { applySystemColorScheme } from "../colorScheme";
+import { initializeColorScheme } from "../colorScheme";
 import "../index.css";
 import "./demo.css";
 import Home from "./Home";
@@ -48,9 +49,12 @@ function Demo() {
               </a>
             ))}
           </nav>
-          <a href="/login" className="demo-login">
-            登录平台 <ArrowUpRight size={16} />
-          </a>
+          <div className="color-scheme-actions">
+            <ColorSchemeSelect />
+            <a href="/login" className="demo-login">
+              登录平台 <ArrowUpRight size={16} />
+            </a>
+          </div>
         </div>
       </header>
       <main>
@@ -59,6 +63,6 @@ function Demo() {
     </>
   );
 }
-const stopWatchingColorScheme = applySystemColorScheme();
+const stopWatchingColorScheme = initializeColorScheme();
 import.meta.hot?.dispose(stopWatchingColorScheme);
 createRoot(document.getElementById("root")!).render(<Demo />);

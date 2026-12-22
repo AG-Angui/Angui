@@ -814,3 +814,32 @@ a {
     min-height: 480px;
   }
 }
+
+.color-scheme-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-scheme-select {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 8px 4px;
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.color-scheme-select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 360px) {
+  .access-header .access-brand span {
+    display: none;
+  }
+}
