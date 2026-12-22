@@ -1,4 +1,4 @@
-﻿* {
+* {
   box-sizing: border-box;
 }
 body {
@@ -139,5 +139,35 @@ svg {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  body:has(.demo-bar-home) {
+    background: #101f25;
+  }
+  .demo-bar-home {
+    color-scheme: dark;
+    --demo-accent: #8cdbc9;
+    background: #182f36;
+    border-color: #41605f;
+  }
+  .demo-bar-home .demo-brand,
+  .demo-bar-home nav a:hover,
+  .demo-bar-home nav a[aria-current] {
+    color: var(--demo-accent);
+  }
+  .demo-bar-home nav a,
+  .demo-bar-home .demo-brand small {
+    color: #b7ceca;
+  }
+  .demo-bar-home .demo-brand small {
+    background: #234941;
+  }
+  .demo-bar-home nav a[aria-current]::after {
+    background: var(--demo-accent);
+  }
+  .demo-bar-home :focus-visible {
+    outline-color: var(--demo-accent);
   }
 }

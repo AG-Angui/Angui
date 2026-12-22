@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowUpRight, MapPinHouse } from "lucide-react";
 import "./demo.css";
@@ -29,7 +29,7 @@ function Demo() {
   }, [title]);
   return (
     <>
-      <header className="demo-bar">
+      <header className={id === "home" ? "demo-bar demo-bar-home" : "demo-bar"}>
         <div className="demo-inner">
           <a className="demo-brand" href="#home">
             <MapPinHouse size={34} strokeWidth={2.25} />

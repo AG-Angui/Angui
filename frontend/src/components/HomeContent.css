@@ -286,3 +286,74 @@
     font-size: 21px;
   }
 }
+
+.ag-home-scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ag-home {
+    color-scheme: dark;
+    --home-accent: #8cdbc9;
+    --home-muted: #b7ceca;
+    --home-surface: #182f36;
+    --home-border: #41605f;
+    background: #101f25;
+    color: #edf6f4;
+  }
+  .ag-home-hero {
+    background: #172d36;
+  }
+  .ag-home-eyebrow,
+  .ag-home h1 span,
+  .ag-home li::marker {
+    color: var(--home-accent);
+  }
+  .ag-home-summary,
+  .ag-home .ag-home-emergency,
+  .ag-home-links p,
+  .ag-home dialog p,
+  .ag-home-links a > svg {
+    color: var(--home-muted);
+  }
+  .ag-home-emergency :is(svg, a) {
+    color: #ffc38e;
+  }
+  .ag-home-actions button {
+    background: #203c43;
+    border-color: #63827f;
+    color: #d8f4ed;
+  }
+  .ag-home-actions button:hover {
+    background: #2c5057;
+  }
+  .ag-home-links a,
+  .ag-home dialog {
+    background: var(--home-surface);
+    border-color: var(--home-border);
+  }
+  .ag-home-links a:hover {
+    border-color: var(--home-accent);
+  }
+  .ag-home-icon {
+    background: #234941;
+    color: var(--home-accent);
+  }
+  .ag-home-links a:nth-child(2) span {
+    background: #48372b;
+    color: #ffc38e;
+  }
+  .ag-home-links a:nth-child(3) span {
+    background: #253c54;
+    color: #b5d8ff;
+  }
+  .ag-home dialog::backdrop {
+    background: #081419c4;
+  }
+  .ag-home :is(a, button):focus-visible {
+    outline: 3px solid var(--home-accent);
+    outline-offset: 3px;
+  }
+}

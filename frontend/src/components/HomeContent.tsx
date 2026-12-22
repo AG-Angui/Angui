@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useRef, type ComponentProps, type ComponentType } from "react";
 import { Link } from "react-router";
+import darkScene from "./angui-home-scene-dark.svg";
 import scene from "./angui-home-scene.svg";
 import "./HomeContent.css";
 
@@ -91,13 +92,15 @@ export function HomeContent({
               <a href="tel:110">110 报警</a>
             </p>
           </div>
-          <img
-            className="ag-home-scene"
-            src={scene}
-            width="640"
-            height="420"
-            alt="女儿陪着老人沿公园小路回家"
-          />
+          <picture className="ag-home-scene">
+            <source media="(prefers-color-scheme: dark)" srcSet={darkScene} />
+            <img
+              src={scene}
+              width="640"
+              height="420"
+              alt="女儿陪着老人沿公园小路回家"
+            />
+          </picture>
         </div>
       </section>
       <section

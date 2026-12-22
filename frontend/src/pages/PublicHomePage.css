@@ -119,3 +119,19 @@
     flex: 1 0 auto;
   }
 }
+
+@media (prefers-color-scheme: dark) {
+  .public-home {
+    color-scheme: dark;
+    --foreground: #edf6f4;
+    --surface: #182f36;
+    --separator: #41605f;
+    --muted: #b7ceca;
+    --accent: #8cdbc9;
+    --focus: var(--accent);
+    background: #101f25;
+  }
+  .public-login {
+    background: var(--color-brand-600);
+  }
+}
