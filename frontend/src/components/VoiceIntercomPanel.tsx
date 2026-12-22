@@ -68,6 +68,8 @@ export function VoiceIntercomPanel({
   const [recording, setRecording] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState("");
+  const [deviceNotice, setDeviceNotice] = useState("");
+  const [checkingDevices, setCheckingDevices] = useState(false);
   const [members, setMembers] = useState(0);
   const [participantNames, setParticipantNames] = useState<string[]>([]);
   const [microphones, setMicrophones] = useState<MediaDeviceInfo[]>([]);
@@ -126,16 +128,71 @@ export function VoiceIntercomPanel({
       uploadingRef.current = false;
     }
   };
-  const refreshDevices = () => {
-    void navigator.mediaDevices
-      ?.enumerateDevices()
+  const refreshDevices = async () => {
+    const mediaDevices = navigator.mediaDevices;
+    if (!mediaDevices?.enumerateDevices) {
+      setDeviceNotice(
+        "当前浏览器无法读取音频设备，请确认使用 HTTPS 页面并允许麦克风权限。",
+      );
+      return;
+    }
+    await mediaDevices
+      .enumerateDevices()
       .then((devices) => {
-        setMicrophones(
-          devices.filter((device) => device.kind === "audioinput"),
+        const inputs = devices.filter(
+          (device) => device.kind === "audioinput" && device.deviceId,
         );
-        setOutputs(devices.filter((device) => device.kind === "audiooutput"));
+        const outputs = devices.filter(
+          (device) => device.kind === "audiooutput" && device.deviceId,
+        );
+        setMicrophones(inputs);
+        setOutputs(outputs);
+        setMicrophoneId((current) =>
+          inputs.some((device) => device.deviceId === current) ? current : "",
+        );
+        if (
+          outputIdRef.current &&
+          !outputs.some((device) => device.deviceId === outputIdRef.current)
+        ) {
+          outputIdRef.current = "";
+          setOutputId("");
+          for (const audio of audioElementsRef.current.values()) {
+            if ("setSinkId" in audio)
+              void audio
+                .setSinkId("")
+                .catch(() => setError("音频输出设备不可用"));
+          }
+        }
+        setDeviceNotice(
+          inputs.some((device) => device.label)
+            ? ""
+            : "浏览器仅提供默认麦克风。允许麦克风权限后可以刷新设备列表。",
+        );
       })
-      .catch(() => undefined);
+      .catch(() => setDeviceNotice("无法读取音频设备列表，请重试。"));
+  };
+
+  const authorizeDevices = async () => {
+    if (checkingDevices || recording || connection === "正在连接") return;
+    setCheckingDevices(true);
+    let stream: MediaStream | undefined;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setDeviceNotice("当前页面无法请求麦克风权限。");
+        return;
+      }
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      await refreshDevices();
+    } catch (cause) {
+      setDeviceNotice(
+        cause instanceof DOMException && cause.name === "NotAllowedError"
+          ? "麦克风权限未授予，请在浏览器站点设置中允许后刷新。"
+          : "无法打开默认麦克风，请检查设备后重试。",
+      );
+    } finally {
+      stream?.getTracks().forEach((track) => track.stop());
+      setCheckingDevices(false);
+    }
   };
 
   const flushOnce = async () => {
@@ -230,8 +287,12 @@ export function VoiceIntercomPanel({
     let media: MediaStream | null = null;
     let context: AudioContext | null = null;
     let room: Room | null = null;
+    let stage: "ticket" | "microphone" | "signal" = "ticket";
     try {
       const ticket = await getVoiceRoomTicket(token, spaceId);
+      stage = "microphone";
+      if (!navigator.mediaDevices?.getUserMedia)
+        throw new Error("当前页面无法请求麦克风权限。");
       media = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -240,7 +301,7 @@ export function VoiceIntercomPanel({
           ...(microphoneId ? { deviceId: { ideal: microphoneId } } : {}),
         },
       });
-      refreshDevices();
+      void refreshDevices();
       const rawTrack = media.getAudioTracks()[0];
       rawTrack.enabled = false;
       const microphone = new LocalAudioTrack(rawTrack, undefined, true);
@@ -317,6 +378,7 @@ export function VoiceIntercomPanel({
       room.on(RoomEvent.Disconnected, () => {
         if (roomRef.current === room) void stop();
       });
+      stage = "signal";
       await room.connect(ticket.url, ticket.token, {
         autoSubscribe: true,
         rtcConfig: ticket.ice_servers.length
@@ -344,11 +406,17 @@ export function VoiceIntercomPanel({
       void context?.close();
       setConnection("未加入");
       setError(
-        cause instanceof ApiClientError && cause.detail
-          ? cause.detail
-          : cause instanceof Error
-            ? cause.message
-            : "无法加入语音房间",
+        stage === "signal"
+          ? "无法连接对讲服务，请检查网络并重试。若持续失败，请联系管理员检查预览域名证书。"
+          : stage === "microphone" &&
+              cause instanceof DOMException &&
+              cause.name === "NotAllowedError"
+            ? "麦克风权限未授予，请在浏览器站点设置中允许后重试。"
+            : cause instanceof ApiClientError && cause.detail
+              ? cause.detail
+              : cause instanceof Error
+                ? cause.message
+                : "无法加入语音房间",
       );
     }
   };
@@ -418,7 +486,15 @@ export function VoiceIntercomPanel({
       void stopLatest();
     };
   }, []);
-  useEffect(refreshDevices, []);
+  useEffect(() => {
+    const refresh = () => {
+      void refreshDevices();
+    };
+    refresh();
+    const devices = navigator.mediaDevices;
+    devices?.addEventListener?.("devicechange", refresh);
+    return () => devices?.removeEventListener?.("devicechange", refresh);
+  }, []);
 
   return (
     <div
@@ -462,7 +538,7 @@ export function VoiceIntercomPanel({
               ))}
           </select>
         </label>
-        {outputs.length > 0 && (
+        {
           <label>
             扬声器{" "}
             <select
@@ -490,7 +566,20 @@ export function VoiceIntercomPanel({
                 ))}
             </select>
           </label>
+        }
+        <button type="button" onClick={() => void refreshDevices()}>
+          刷新设备
+        </button>
+        {deviceNotice && !recording && (
+          <button
+            type="button"
+            onClick={() => void authorizeDevices()}
+            disabled={checkingDevices || connection === "正在连接"}
+          >
+            授权麦克风以选择设备
+          </button>
         )}
+        {deviceNotice && <p role="status">{deviceNotice}</p>}
         <label>
           音量{" "}
           <input
@@ -512,8 +601,9 @@ export function VoiceIntercomPanel({
       </div>
       {connection !== "已连接" && connection !== "重连中" ? (
         <button
-          className="mt-2 rounded bg-slate-800 px-3 py-1 text-sm text-white"
+          className="mt-2 rounded bg-[#1e293b] px-3 py-1 text-sm text-white"
           onClick={() => void join()}
+          disabled={checkingDevices || connection === "正在连接"}
           type="button"
         >
           加入对讲房间

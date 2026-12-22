@@ -1,0 +1,94 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #101f25;
+  --foreground: #edf6f4;
+  --surface: #182f36;
+  --surface-secondary: #203a41;
+  --surface-tertiary: #29454d;
+  --default: var(--surface-secondary);
+  --overlay: #20363e;
+  --field-background: #14282e;
+  --field-border: #52726e;
+  --muted: #b7ceca;
+  --separator: #41605f;
+  --border: var(--separator);
+  --link: #8cdbc9;
+  --accent: #8cdbc9;
+  --accent-foreground: #102923;
+  --accent-hover: #acead9;
+  --focus: var(--accent);
+  --danger: #ff9b9b;
+  --danger-foreground: #391719;
+
+  --color-brand-50: #1c3739;
+  --color-brand-100: #335856;
+  --color-brand-ink: var(--accent);
+  --color-canvas: var(--background);
+  --color-login-canvas: var(--background);
+  --color-login-surface: var(--surface);
+  --color-login-brand: var(--accent);
+  --color-login-ink: var(--foreground);
+  --color-login-muted: var(--muted);
+  --color-login-accent: var(--accent);
+  --color-login-line: var(--separator);
+  --color-login-soft: var(--color-brand-50);
+  --color-login-warning: #ffc38e;
+  --color-login-warning-line: #81603e;
+  --color-login-warning-soft: #382a20;
+  --color-login-danger: var(--danger);
+  --color-login-danger-line: #8b4b51;
+  --color-login-danger-soft: #40272d;
+
+  /* Existing Tailwind neutral and status shades used by the workspace UI. */
+  --color-slate-50: #1a3037;
+  --color-slate-100: #223b42;
+  --color-slate-200: var(--separator);
+  --color-slate-300: #587671;
+  --color-slate-400: #9eb9b6;
+  --color-slate-500: #a8c0be;
+  --color-slate-600: var(--muted);
+  --color-slate-700: #c9ddd9;
+  --color-slate-800: #dcebe8;
+  --color-slate-900: var(--foreground);
+  --color-slate-950: #f5faf9;
+  --color-gray-400: var(--color-slate-400);
+  --color-gray-500: var(--color-slate-500);
+  --color-gray-600: var(--color-slate-600);
+  --color-amber-50: var(--color-login-warning-soft);
+  --color-amber-200: var(--color-login-warning-line);
+  --color-amber-500: #c48b51;
+  --color-amber-700: #f5b780;
+  --color-amber-800: #ffc38e;
+  --color-amber-900: #ffd3a8;
+  --color-amber-950: #ffe2c2;
+  --color-red-50: var(--color-login-danger-soft);
+  --color-red-200: var(--color-login-danger-line);
+  --color-red-700: var(--danger);
+  --color-red-800: #ffb9b9;
+  --color-red-900: #ffd1d1;
+  --color-rose-200: var(--color-login-danger-line);
+  --color-rose-600: #ff9baa;
+  --color-rose-700: #ffb4bf;
+  --color-emerald-50: #203931;
+  --color-emerald-200: #4d7360;
+  --color-emerald-500: #70be9b;
+  --color-emerald-700: #93dfba;
+  --color-emerald-800: #ace8ca;
+  --color-emerald-900: #c5eed9;
+  --color-green-800: var(--color-emerald-800);
+  --color-teal-50: var(--color-brand-50);
+  --color-teal-200: var(--color-brand-100);
+  --color-teal-300: #597e78;
+  --color-blue-50: #22364e;
+  --color-blue-200: #455e7d;
+  --color-blue-900: #bdd9ff;
+  --color-violet-50: #312a45;
+  --color-violet-200: #655581;
+  --color-violet-800: #e0cbff;
+}
+
+[data-theme=dark] :is(.amap-info-content, .amap-marker-label) {
+  background-color: var(--overlay);
+  border-color: var(--separator);
+  color: var(--foreground);
+}

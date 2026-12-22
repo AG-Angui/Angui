@@ -965,6 +965,8 @@ pub struct ConfirmedIntakeProfile {
     pub health_notes: Option<String>,
     pub last_seen_at: Option<String>,
     pub last_seen_location: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_seen_point: Option<IntakeLocation>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mobility_notes: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1424,6 +1426,8 @@ pub struct ReviewClueRequest {
 pub struct CreateTaskRequest {
     #[serde(default)]
     pub location_id: Option<String>,
+    pub map_area_id: Option<String>,
+    pub map_area_expected_version: Option<i32>,
     pub source_clue_id: String,
     #[serde(default)]
     pub volunteer_user_id: Option<String>,
@@ -1721,11 +1725,18 @@ pub struct CaseMapAreaResponse {
     pub id: String,
     pub case_id: String,
     pub area_type: String,
+    pub shape: String,
+    pub radius_meters: Option<f64>,
     pub status: String,
     pub title: String,
     pub description: Option<String>,
     pub task_id: Option<String>,
     pub clue_id: Option<String>,
+    pub created_by_user_id: String,
+    pub reviewed_by_user_id: Option<String>,
+    pub reviewed_at: Option<String>,
+    pub review_reason: Option<String>,
+    pub archived_at: Option<String>,
     pub version: i32,
     pub vertices: Vec<MapAreaVertexResponse>,
     pub starts_at: Option<String>,
@@ -1745,6 +1756,8 @@ pub struct MapAreaVertexInput {
 #[serde(deny_unknown_fields)]
 pub struct CreateCaseMapAreaRequest {
     pub area_type: String,
+    pub shape: Option<String>,
+    pub radius_meters: Option<f64>,
     pub title: String,
     pub description: Option<String>,
     pub vertices: Vec<MapAreaVertexInput>,
@@ -1759,6 +1772,8 @@ pub struct CreateCaseMapAreaRequest {
 pub struct UpdateCaseMapAreaRequest {
     pub expected_version: i32,
     pub area_type: String,
+    pub shape: Option<String>,
+    pub radius_meters: Option<f64>,
     pub title: String,
     pub description: Option<String>,
     pub vertices: Vec<MapAreaVertexInput>,
@@ -1789,6 +1804,8 @@ pub struct CaseMapItem {
     pub source: String,
     pub occurred_at: Option<String>,
     pub reported_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
     pub review_status: String,
     pub related_task_id: Option<String>,
     pub updated_at: String,
@@ -1972,6 +1989,7 @@ pub struct ReviewClueDraftRequest {
     pub action: String,
     pub reason: String,
     pub candidate: ClueDraftCandidate,
+    pub location_id: Option<String>,
     #[serde(default)]
     pub field_decisions: std::collections::BTreeMap<String, ClueDraftFieldDecision>,
 }

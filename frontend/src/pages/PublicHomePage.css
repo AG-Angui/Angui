@@ -1,0 +1,121 @@
+.public-home {
+  min-height: 100svh;
+  background: light-dark(#fafbf9, var(--background));
+  color: var(--foreground);
+}
+.public-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--separator);
+}
+.public-header-inner {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.public-brand,
+.public-login,
+.public-header nav,
+.public-header nav a {
+  display: flex;
+  align-items: center;
+}
+.public-brand {
+  min-height: 44px;
+  gap: 9px;
+  color: var(--accent);
+  font-size: 25px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.public-brand img {
+  border-radius: 8px;
+}
+.public-header nav {
+  gap: clamp(24px, 4vw, 64px);
+}
+.public-header nav a {
+  position: relative;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.public-header nav a:hover,
+.public-footer a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.public-login {
+  min-height: 44px;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.public-login:hover {
+  background: light-dark(var(--color-brand-700), var(--accent-hover));
+}
+.public-home :is(a, button):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.public-home .ag-home {
+  min-height: 0;
+}
+.public-home .ag-home-links a {
+  padding-right: 40px;
+}
+.public-footer {
+  display: flex;
+  min-height: 70px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  border-top: 1px solid var(--separator);
+  color: var(--muted);
+  font-size: 13px;
+}
+.public-footer a {
+  padding-block: 12px;
+  color: var(--accent);
+}
+@media (max-width: 700px) {
+  .public-header-inner {
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-top: 8px;
+  }
+  .public-header nav {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .public-header nav a {
+    font-size: 14px;
+  }
+  .public-brand {
+    font-size: 22px;
+  }
+  .public-footer {
+    min-height: 56px;
+  }
+}
+@media (max-width: 380px) {
+  .public-home .ag-home-actions {
+    flex-wrap: wrap;
+  }
+  .public-home .ag-home-actions > * {
+    flex: 1 0 auto;
+  }
+}

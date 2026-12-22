@@ -51,15 +51,15 @@ export function MapTimelineCard({
 
   return (
     <Button
-      className={`w-full p-3 text-left transition-all ${
+      className={`h-auto min-h-10 w-full whitespace-normal p-3 text-left transition-all ${
         isActive
           ? "bg-teal-50 border-teal-300 shadow-md"
-          : "bg-white/70 border-transparent hover:border-teal-200 hover:shadow-sm"
+          : "bg-surface/70 border-transparent hover:border-teal-200 hover:shadow-sm"
       }`}
       variant="ghost"
       onClick={hasCoordinates ? onClick : undefined}
       isDisabled={!hasCoordinates}
-      style={{ borderWidth: "1px", borderRadius: "16px" }}
+      style={{ borderWidth: "1px", borderRadius: "16px", height: "auto" }}
     >
       <div className="grid grid-cols-[40px_1fr] gap-3 w-full">
         {/* 编号徽章 */}
@@ -71,9 +71,9 @@ export function MapTimelineCard({
         </div>
 
         {/* 卡片内容 */}
-        <div className="flex flex-col gap-1 min-w-0">
+        <div className="flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere]">
           <h3 className="font-bold text-sm leading-tight truncate">
-            {item.display_name || "未命名项目"}
+            {item.display_name || typeLabels[item.object_type] || "未命名项目"}
           </h3>
 
           <div className="flex items-center gap-2 flex-wrap">

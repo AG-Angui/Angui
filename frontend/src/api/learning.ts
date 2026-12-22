@@ -48,7 +48,7 @@ export interface LearningAnswer {
   score: number;
   max_score: number;
   explanation: string;
-  source: LearningSource;
+  source: { resource_id: string; title: string; version: number };
 }
 export interface LearningAnswerHistory {
   id: string;
@@ -62,7 +62,7 @@ export interface LearningAnswerHistory {
     prompt?: string;
     explanation?: string;
     version?: number;
-  };
+  } | null;
   created_at: string;
 }
 export interface LearningProgress {
@@ -394,7 +394,8 @@ export const previewKnowledgeImport = (
 ) => {
   const form = new FormData();
   form.append("file", file);
-  if (sourceMetadata) form.append("source_metadata", JSON.stringify(sourceMetadata));
+  if (sourceMetadata)
+    form.append("source_metadata", JSON.stringify(sourceMetadata));
   return apiRequest<KnowledgeImportBatch>(
     `/admin/knowledge-bases/${baseId}/imports/preview`,
     { method: "POST", body: form },
@@ -431,10 +432,16 @@ export interface KnowledgeItemPage {
   page: number;
   page_size: number;
 }
-export const listKnowledgeItemsPage = (token: string, baseId: string, page: number, pageSize: number) =>
+export const listKnowledgeItemsPage = (
+  token: string,
+  baseId: string,
+  page: number,
+  pageSize: number,
+) =>
   apiRequest<KnowledgeItemPage>(
     `/admin/knowledge-bases/${baseId}/items/page?page=${page}&page_size=${pageSize}`,
-    {}, token,
+    {},
+    token,
   );
 export const listKnowledgeTerms = (token: string, baseId: string) =>
   apiRequest<KnowledgeTerm[]>(
@@ -445,7 +452,12 @@ export const listKnowledgeTerms = (token: string, baseId: string) =>
 export const createKnowledgeTerm = (
   token: string,
   baseId: string,
-  input: { kind: "category" | "tag"; name: string; parent_id?: string | null; description?: string },
+  input: {
+    kind: "category" | "tag";
+    name: string;
+    parent_id?: string | null;
+    description?: string;
+  },
 ) =>
   apiRequest<KnowledgeTerm>(
     `/admin/knowledge-bases/${baseId}/terms`,
@@ -515,10 +527,11 @@ export const downloadKnowledgeAttachment = (
   token: string,
   itemId: string,
   attachmentId: string,
+  options: RequestInit = {},
 ) =>
   apiBlobRequest(
     `/admin/knowledge-items/${itemId}/attachments/${attachmentId}`,
-    {},
+    options,
     token,
   );
 export const createKnowledgeItem = (
@@ -584,6 +597,14 @@ export const transitionKnowledgeItem = (
     { method: "POST", body: JSON.stringify({ reason }) },
     token,
   );
+// This endpoint reads knowledge_items, NOT legacy learning_resources.
+export const getLearningKnowledge = (token: string, itemId: string) =>
+  apiRequest<KnowledgeSearchResult>(
+    `/learning/resources/${encodeURIComponent(itemId)}`,
+    {},
+    token,
+  );
+
 export const searchLearningKnowledge = (
   token: string,
   filters: { query?: string; category_id?: string; tag?: string } = {},

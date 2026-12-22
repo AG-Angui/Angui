@@ -206,6 +206,17 @@ pub async fn create_task(
         )
         .await?;
     }
+    if let Some((area_id, expected_version)) = request.map_area {
+        crate::services::case_map_area_service::link_new_task(
+            &transaction,
+            auth,
+            case_id,
+            &area_id,
+            expected_version,
+            &task_id,
+        )
+        .await?;
+    }
 
     transaction.commit().await?;
     let mut response = TaskResponse::new(task, assignments, true);
@@ -224,7 +235,7 @@ pub async fn list_tasks(
     query: TaskListQuery,
 ) -> Result<TaskListResponse, ApiError> {
     let query = ValidatedTaskListQuery::try_from(query)?;
-    let visible_tasks = load_visible_tasks(db, auth, case_id).await?;
+    let visible_tasks = load_visible_tasks(db, auth, case_id, false).await?;
     let total = u64::try_from(visible_tasks.len()).map_err(|_| ApiError::Internal)?;
     let start = query.offset()?;
     let items = visible_tasks
@@ -245,6 +256,7 @@ async fn load_visible_tasks(
     db: &DatabaseConnection,
     auth: &AuthenticatedUser,
     case_id: &str,
+    map_view: bool,
 ) -> Result<Vec<TaskResponse>, ApiError> {
     let case_role = require_case_role(
         db,
@@ -265,6 +277,15 @@ async fn load_visible_tasks(
         .await?;
     let assignments =
         assignments_for_tasks(db, task_models.iter().map(|task| task.id.clone())).await?;
+    if map_view && case_role == CaseRole::Volunteer {
+        task_models.retain(|task| {
+            assignments.get(&task.id).is_some_and(|assignments| {
+                assignments
+                    .iter()
+                    .any(|assignment| assignment.volunteer_user_id == auth.id)
+            })
+        });
+    }
     crate::services::location_service::hydrate_tasks(db, &mut task_models).await?;
     let mut responses: Vec<_> = task_models
         .into_iter()
@@ -285,7 +306,15 @@ pub async fn list_all_visible_tasks(
     auth: &AuthenticatedUser,
     case_id: &str,
 ) -> Result<Vec<TaskResponse>, ApiError> {
-    load_visible_tasks(db, auth, case_id).await
+    load_visible_tasks(db, auth, case_id, false).await
+}
+
+pub(crate) async fn list_map_tasks(
+    db: &DatabaseConnection,
+    auth: &AuthenticatedUser,
+    case_id: &str,
+) -> Result<Vec<TaskResponse>, ApiError> {
+    load_visible_tasks(db, auth, case_id, true).await
 }
 
 pub async fn list_my_tasks(
@@ -1325,6 +1354,7 @@ async fn require_task_reviewer<C: ConnectionTrait>(
 
 struct ValidatedCreateTaskRequest {
     location_id: Option<String>,
+    map_area: Option<(String, i32)>,
     source_clue_id: String,
     volunteer_user_ids: Vec<String>,
     title: String,
@@ -1345,6 +1375,18 @@ impl TryFrom<CreateTaskRequest> for ValidatedCreateTaskRequest {
 
     fn try_from(value: CreateTaskRequest) -> Result<Self, Self::Error> {
         let source_clue_id = required_field("source_clue_id", value.source_clue_id, 36)?;
+        let map_area = match (value.map_area_id, value.map_area_expected_version) {
+            (None, None) => None,
+            (Some(id), Some(version)) if version > 0 => {
+                Some((required_field("map_area_id", id, 36)?, version))
+            }
+            _ => {
+                return Err(ApiError::Validation(
+                    "map_area_id and a positive map_area_expected_version must be supplied together"
+                        .to_owned(),
+                ));
+            }
+        };
         let mut volunteer_user_ids = value.volunteer_user_ids;
         if let Some(volunteer_user_id) = value.volunteer_user_id {
             volunteer_user_ids.push(volunteer_user_id);
@@ -1379,6 +1421,7 @@ impl TryFrom<CreateTaskRequest> for ValidatedCreateTaskRequest {
             required_field("expected_feedback", value.expected_feedback, 4_000)?;
         Ok(Self {
             location_id,
+            map_area,
             source_clue_id,
             volunteer_user_ids,
             title,

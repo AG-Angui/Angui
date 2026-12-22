@@ -1,5 +1,15 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router";
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+  };
+});
 
 import type { CaseDetail, CaseSummary } from "../api/cases";
 import { VolunteerWorkspacePage } from "./VolunteerWorkspacePage";
@@ -156,7 +166,14 @@ describe("VolunteerWorkspacePage", () => {
       total: 0,
     });
 
-    render(<VolunteerWorkspacePage />);
+    render(
+      <MemoryRouter>
+        <VolunteerWorkspacePage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "查看开放协作任务" }),
+    );
 
     expect(await screen.findByText("Published v2 summary")).toBeVisible();
     expect(screen.getByText("Published v1 summary")).toBeVisible();
@@ -209,7 +226,14 @@ describe("VolunteerWorkspacePage", () => {
       total: 0,
     });
 
-    render(<VolunteerWorkspacePage />);
+    render(
+      <MemoryRouter>
+        <VolunteerWorkspacePage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "查看开放协作任务" }),
+    );
 
     expect(
       await screen.findByText("collaboration-space-case-volunteer"),

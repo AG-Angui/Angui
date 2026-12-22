@@ -257,6 +257,7 @@ async fn returned_voice_draft_requires_submitter_revision_before_approval() {
         action: "accept".to_owned(),
         reason: "Reviewed".to_owned(),
         candidate: original.clone(),
+        location_id: None,
         field_decisions: Default::default(),
     };
     assert!(

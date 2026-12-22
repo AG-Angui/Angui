@@ -1,6 +1,6 @@
 //! Canonical positions, written in the owning clue/task transaction.
 use crate::{
-    entities::{clues, locations, tasks},
+    entities::{clues, elder_profiles, locations, tasks},
     error::ApiError,
     models::{AuthenticatedUser, LocationResponse, TaskResponse},
     roles::CaseRole,
@@ -123,7 +123,9 @@ async fn can_reference<C: ConnectionTrait>(
         return Ok(true);
     }
     if role != CaseRole::Volunteer {
-        return Ok(false);
+        return Ok(last_seen(db, case_id)
+            .await?
+            .is_some_and(|location| location.id == id));
     }
     let linked_task = tasks::Entity::find()
         .filter(tasks::Column::CaseId.eq(case_id))
@@ -131,6 +133,24 @@ async fn can_reference<C: ConnectionTrait>(
         .one(db)
         .await?;
     Ok(linked_task.is_some())
+}
+
+pub(crate) async fn last_seen<C: ConnectionTrait>(
+    db: &C,
+    case_id: &str,
+) -> Result<Option<locations::Model>, ApiError> {
+    let profile = elder_profiles::Entity::find()
+        .filter(elder_profiles::Column::CaseId.eq(case_id))
+        .one(db)
+        .await?;
+    let Some(id) = profile.and_then(|profile| profile.last_seen_location_id) else {
+        return Ok(None);
+    };
+    Ok(locations::Entity::find_by_id(id)
+        .filter(locations::Column::CaseId.eq(case_id))
+        .filter(locations::Column::Status.eq("active"))
+        .one(db)
+        .await?)
 }
 
 async fn positions<C: ConnectionTrait>(
@@ -255,6 +275,20 @@ pub async fn list(
         .into_iter()
         .filter_map(|clue| clue.location)
         .collect();
+    if role != CaseRole::Volunteer
+        && let Some(location) = last_seen(db, case_id).await?
+    {
+        visible.push(LocationResponse {
+            id: location.id,
+            case_id: location.case_id,
+            location_text: Some(location.location_text),
+            location_precision: Some(location.location_precision),
+            location_kind: location.location_kind,
+            longitude: location.longitude,
+            latitude: location.latitude,
+            location_radius_meters: location.location_radius_meters,
+        });
+    }
     if role != CaseRole::Family {
         visible.extend(
             crate::services::task_service::list_all_visible_tasks(db, auth, case_id)

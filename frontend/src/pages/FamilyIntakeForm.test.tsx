@@ -246,7 +246,7 @@ describe("FamilyIntakeForm", () => {
     window.sessionStorage.clear();
   });
 
-  it("shows a confirmed AI profile version as confirmed on every field card", async () => {
+  it("shows confirmation on the profile version and leaves missing fields unconfirmed", async () => {
     const confirmedDraft: IntakeDraft = {
       ...profileDraft,
       status: "confirmed",
@@ -284,7 +284,8 @@ describe("FamilyIntakeForm", () => {
     await waitFor(() =>
       expect(screen.queryByText(/状态：需人工确认/)).not.toBeInTheDocument(),
     );
-    expect(screen.getAllByText(/状态：已确认/)).toHaveLength(3);
+    expect(screen.queryByText(/状态：已确认/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("尚未提供").length).toBeGreaterThan(0);
     expect(
       screen.getByText(
         "当前画像版本已经家属确认，但正式案件尚未创建；请继续完成建案前的最终确认。",
@@ -579,7 +580,13 @@ describe("FamilyIntakeForm", () => {
       />,
     );
 
-    fireEvent.change(await screen.findByRole("textbox"), {
+    fireEvent.change(await screen.findByRole("textbox", { name: "走失地点" }), {
+      target: { value: "合成 A 区公园" },
+    });
+    fireEvent.change(screen.getByLabelText("最后出现时间"), {
+      target: { value: "2026-11-08T08:00" },
+    });
+    fireEvent.change(await screen.findByRole("textbox", { name: /最后出现/ }), {
       target: { value: "外出后没有按时回家" },
     });
     fireEvent.click(screen.getByRole("button", { name: "保存并继续" }));
@@ -588,7 +595,11 @@ describe("FamilyIntakeForm", () => {
       expect(mocked.submitIntakeAnswer).toHaveBeenCalledWith(
         "family-session",
         "intake-1",
-        expect.objectContaining({ field: "last_seen" }),
+        expect.objectContaining({
+          field: "last_seen",
+          answer:
+            "最后出现地点：合成 A 区公园\n最后出现时间：2026-11-08 08:00\n外出后没有按时回家",
+        }),
       ),
     );
     await waitFor(() =>
@@ -1089,9 +1100,7 @@ describe("FamilyIntakeForm", () => {
     );
     expect(mocked.confirmIntakeSession).not.toHaveBeenCalled();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "二次确认并提交指挥端" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "确认并提交求助" }));
     await waitFor(() =>
       expect(mocked.confirmIntakeSession).toHaveBeenCalledTimes(1),
     );

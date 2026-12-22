@@ -11,9 +11,10 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import {
   addCaseMember,
+  findCaseMemberCandidate,
   acceptCommandCase,
   applyForTask,
   createCasePlace,
@@ -96,6 +97,7 @@ import { ClueMapView } from "../components/ClueMapView";
 import { StatusTag, statusTone } from "../components/StatusTag";
 import { parseOptionalCoordinatePair } from "../coordinateInput";
 import { FamilyIntakeForm } from "./FamilyIntakeForm";
+import { CommandWorkspace } from "./CommandWorkspace";
 
 type WorkspaceMode = "family" | "commander" | "volunteer";
 type ReviewDraft = {
@@ -264,101 +266,61 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
   const canCreateCase = user?.account_type === "member";
   const isCommandCaseDetail = mode === "commander" && Boolean(routeCaseId);
 
+  if (!token)
+    return (
+      <EmptyState title="请先登录" description="登录后才能查看已授权案件。" />
+    );
+
   if (isCommandCaseDetail) {
     return (
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)]">
-          <aside className="lg:sticky lg:top-[88px] lg:self-start">
-            <nav
-              className="border border-slate-200 bg-white p-4"
-              aria-label="案件详情导航"
-            >
-              <Link
-                className="text-sm font-medium text-brand-700 hover:underline"
-                to="/command"
-              >
-                返回案件列表
-              </Link>
-              <div className="mt-5 border-y border-slate-200 py-4">
-                <span className="block text-xs text-slate-500">当前位置</span>
-                <strong className="mt-1 block text-sm text-slate-950">
-                  {detail?.elder_profile.display_name ?? "正在加载案件"}
-                </strong>
-                <span className="mt-1 block text-xs text-slate-500">
-                  {detail?.case_code ?? routeCaseId}
-                </span>
-                {detail && (
-                  <span className="mt-2 inline-block text-xs font-medium text-slate-700">
-                    {statusLabels[detail.status]}
-                  </span>
-                )}
-              </div>
-              <div className="mt-4 grid gap-1 text-sm">
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-tasks"
-                >
-                  任务与审核
-                </a>
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-map"
-                >
-                  地图视图
-                </a>
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-clues"
-                >
-                  态势与线索
-                </a>
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-profile"
-                >
-                  案件资料
-                </a>
-                <a
-                  className="rounded-md px-3 py-2 text-slate-700 hover:bg-brand-50 hover:text-brand-700"
-                  href="#case-members"
-                >
-                  协作与成员
-                </a>
-              </div>
-            </nav>
-          </aside>
-          <main
-            id="case-detail-content"
-            className="min-w-0 border border-slate-200 bg-white"
-          >
-            {isDetailLoading ? (
-              <LoadingState label="正在加载案件详情" />
-            ) : detailError ? (
-              <ErrorState
-                message={detailError}
-                onRetry={() => selectedId && void loadDetail(selectedId)}
-              />
-            ) : detail && resourceConfiguration ? (
-              <CaseDetailView
-                detail={detail}
-                resourceConfiguration={resourceConfiguration}
-                pendingCount={pendingCount}
-                onChanged={async (message) => {
-                  setNotice(message);
-                  await loadDetail(detail.id);
-                  await loadCases(detail.id);
-                }}
-              />
-            ) : null}
-          </main>
-        </div>
+      <div id="case-detail-content">
+        {isDetailLoading && detail?.id !== selectedId ? (
+          <LoadingState label="正在加载案件详情" />
+        ) : detailError ? (
+          <ErrorState
+            message={detailError}
+            onRetry={() => selectedId && void loadDetail(selectedId)}
+          />
+        ) : detail && resourceConfiguration ? (
+          detail.access_role === "commander" && token ? (
+            <CommandWorkspace
+              key={`${token}:${detail.id}`}
+              detail={detail}
+              token={token}
+              onRefresh={() => void loadDetail(detail.id)}
+              tools={
+                <CaseDetailView
+                  mode="tools"
+                  detail={detail}
+                  resourceConfiguration={resourceConfiguration}
+                  pendingCount={pendingCount}
+                  onChanged={async (message) => {
+                    setNotice(message);
+                    await loadDetail(detail.id);
+                    await loadCases(detail.id);
+                  }}
+                />
+              }
+            />
+          ) : (
+            <CaseDetailView
+              detail={detail}
+              resourceConfiguration={resourceConfiguration}
+              pendingCount={pendingCount}
+              onChanged={async (message) => {
+                setNotice(message);
+                await loadDetail(detail.id);
+              }}
+            />
+          )
+        ) : null}
       </div>
     );
   }
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 lg:px-10 lg:py-10">
-      <header className="mb-6 flex min-h-14 flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
+      <header className="mb-6 flex min-h-14 flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-100 bg-brand-50 px-5 py-5 sm:px-6">
         <div>
           <span className="mb-1 block text-xs font-semibold text-slate-500">
             {copy.context}
@@ -368,7 +330,12 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
           </h1>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="ghost" onPress={() => void loadCases()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="min-h-11"
+            onPress={() => void loadCases()}
+          >
             <RefreshCw size={16} />
             刷新
           </Button>
@@ -376,6 +343,7 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
             <Button
               size="sm"
               variant="primary"
+              className="min-h-11"
               onPress={() => setShowCreate((value) => !value)}
             >
               <CirclePlus size={16} />
@@ -411,7 +379,7 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
       )}
 
       <div
-        className={`mt-5 min-h-[560px] overflow-hidden border-y border-slate-200 bg-white ${mode === "commander" ? "" : "grid lg:grid-cols-[310px_minmax(0,1fr)]"}`}
+        className={`mt-5 min-h-[560px] overflow-hidden border-y border-slate-200 bg-surface ${mode === "commander" ? "" : "grid lg:grid-cols-[310px_minmax(0,1fr)]"}`}
       >
         <section
           className="border-b border-slate-200 lg:border-r lg:border-b-0"
@@ -509,11 +477,13 @@ export function CaseWorkspacePage({ mode }: { mode: WorkspaceMode }) {
 }
 
 function CaseDetailView({
+  mode = "full",
   detail,
   resourceConfiguration,
   pendingCount,
   onChanged,
 }: {
+  mode?: "full" | "tools";
   detail: CaseDetail;
   resourceConfiguration: CaseResourceConfiguration;
   pendingCount: number;
@@ -571,6 +541,13 @@ function CaseDetailView({
   const [nextStatus, setNextStatus] = useState<CaseStatus>(detail.status);
   const [statusReason, setStatusReason] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
+  const [memberCandidate, setMemberCandidate] = useState<{
+    email: string;
+    display_name: string;
+    caseId: string;
+    role: CaseRole;
+  } | null>(null);
+  const [chosenMember, setChosenMember] = useState("");
   const [memberRole, setMemberRole] = useState<CaseRole>("volunteer");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -751,11 +728,11 @@ function CaseDetailView({
         }
       />
       <nav
-        className="flex flex-wrap gap-x-4 gap-y-2 border-b border-slate-200 bg-white px-5 py-3 text-sm font-medium sm:px-6"
+        className="flex flex-wrap gap-x-4 gap-y-2 border-b border-slate-200 bg-surface px-5 py-3 text-sm font-medium sm:px-6"
         aria-label="案件工作区导航"
       >
         <a
-          className="text-brand-700 underline-offset-4 hover:underline"
+          className="text-brand-ink underline-offset-4 hover:underline"
           href={
             detail.access_role === "family" ? "#case-actions" : "#task-board"
           }
@@ -763,13 +740,13 @@ function CaseDetailView({
           当前行动
         </a>
         <a
-          className="text-brand-700 underline-offset-4 hover:underline"
+          className="text-brand-ink underline-offset-4 hover:underline"
           href="#case-clues"
         >
           线索与地点
         </a>
         <a
-          className="text-brand-700 underline-offset-4 hover:underline"
+          className="text-brand-ink underline-offset-4 hover:underline"
           href="#case-profile"
         >
           案件资料
@@ -780,7 +757,7 @@ function CaseDetailView({
         <TaskBoard detail={detail} token={token} />
       )}
       <CaseCollaborationPanel detail={detail} token={token} />
-      <CaseSituationPanel detail={detail} token={token} />
+      {mode !== "tools" && <CaseSituationPanel detail={detail} token={token} />}
 
       <section
         id="case-profile"
@@ -900,7 +877,7 @@ function CaseDetailView({
                 <div className="mt-3 flex gap-2">
                   <select
                     aria-labelledby="case-status-title"
-                    className="min-h-10 flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm"
+                    className="min-h-10 flex-1 rounded-md border border-slate-300 bg-surface px-3 text-sm"
                     value={nextStatus}
                     onChange={(event) =>
                       setNextStatus(event.target.value as CaseStatus)
@@ -953,19 +930,31 @@ function CaseDetailView({
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!token) return;
+                if (
+                  !token ||
+                  !memberCandidate ||
+                  chosenMember !== memberCandidate.email ||
+                  memberEmail.trim().toLowerCase() !== memberCandidate.email ||
+                  selectedMemberRole !== memberCandidate.role ||
+                  detail.id !== memberCandidate.caseId
+                )
+                  return;
                 void run(
                   "member",
                   () =>
                     addCaseMember(
                       token,
                       detail.id,
-                      memberEmail.trim(),
+                      chosenMember,
                       selectedMemberRole,
                     ),
                   "案件成员已添加",
                 ).then((succeeded) => {
-                  if (succeeded) setMemberEmail("");
+                  if (succeeded) {
+                    setMemberEmail("");
+                    setMemberCandidate(null);
+                    setChosenMember("");
+                  }
                 });
               }}
             >
@@ -975,28 +964,81 @@ function CaseDetailView({
                   type="email"
                   value={memberEmail}
                   maxLength={320}
-                  onChange={(event) => setMemberEmail(event.target.value)}
+                  onChange={(event) => {
+                    setMemberEmail(event.target.value);
+                    setMemberCandidate(null);
+                    setChosenMember("");
+                  }}
                   placeholder="成员邮箱"
                   fullWidth
                   required
                 />
                 <select
                   aria-label="成员角色"
-                  className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+                  className="min-h-10 rounded-md border border-slate-300 bg-surface px-3 text-sm"
                   value={selectedMemberRole}
-                  onChange={(event) =>
-                    setMemberRole(event.target.value as CaseRole)
-                  }
+                  onChange={(event) => {
+                    setMemberRole(event.target.value as CaseRole);
+                    setMemberCandidate(null);
+                    setChosenMember("");
+                  }}
                 >
                   <option value="family">家属</option>
                   <option value="commander">指挥</option>
                   {isCommander && <option value="volunteer">志愿者</option>}
                 </select>
                 <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  isDisabled={busy === "member" || !memberEmail.includes("@")}
+                  onPress={() => {
+                    if (!token) return;
+                    setChosenMember("");
+                    setMemberCandidate(null);
+                    void run(
+                      "member",
+                      async () => {
+                        const candidate = await findCaseMemberCandidate(
+                          token,
+                          detail.id,
+                          memberEmail.trim(),
+                          selectedMemberRole,
+                        );
+                        setMemberCandidate({
+                          ...candidate,
+                          caseId: detail.id,
+                          role: selectedMemberRole,
+                        });
+                      },
+                      "请选择要添加的成员",
+                    );
+                  }}
+                >
+                  查找成员
+                </Button>
+                {memberCandidate &&
+                  memberCandidate.caseId === detail.id &&
+                  memberCandidate.role === selectedMemberRole &&
+                  memberCandidate.email ===
+                    memberEmail.trim().toLowerCase() && (
+                    <select
+                      aria-label="选择案件成员"
+                      value={chosenMember}
+                      onChange={(event) => setChosenMember(event.target.value)}
+                      className="min-h-10 rounded-md border border-slate-300 bg-surface px-3 text-sm"
+                    >
+                      <option value="">选择成员</option>
+                      <option value={memberCandidate.email}>
+                        {memberCandidate.display_name} · {memberCandidate.email}
+                      </option>
+                    </select>
+                  )}
+                <Button
                   type="submit"
                   size="sm"
                   variant="secondary"
-                  isDisabled={busy === "member"}
+                  isDisabled={busy === "member" || !chosenMember}
                   isIconOnly
                   aria-label="添加案件成员"
                 >
@@ -1014,21 +1056,23 @@ function CaseDetailView({
         </div>
       )}
 
-      <section
-        id="case-map"
-        className="px-5 py-5 sm:px-6 border-b border-slate-200"
-        aria-labelledby="map-title"
-      >
-        <h3
-          id="map-title"
-          className="m-0 mb-4 text-base font-bold text-slate-950"
+      {mode !== "tools" && (
+        <section
+          id="case-map"
+          className="px-5 py-5 sm:px-6 border-b border-slate-200"
+          aria-labelledby="map-title"
         >
-          地图视图
-        </h3>
-        <div className="h-[600px]">
-          <ClueMapView caseId={detail.id} token={token} />
-        </div>
-      </section>
+          <h3
+            id="map-title"
+            className="m-0 mb-4 text-base font-bold text-slate-950"
+          >
+            地图视图
+          </h3>
+          <div className="h-[600px]">
+            <ClueMapView caseId={detail.id} token={token} />
+          </div>
+        </section>
+      )}
 
       <section
         id="case-clues"
@@ -1071,7 +1115,7 @@ function CaseDetailView({
             <Field label="审核状态">
               <select
                 aria-label="审核状态筛选"
-                className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                 value={queueFilters.status}
                 onChange={(event) =>
                   setQueueFilters((current) => ({
@@ -1097,7 +1141,7 @@ function CaseDetailView({
             <Field label="来源类型">
               <select
                 aria-label="来源类型筛选"
-                className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                 value={queueFilters.sourceType}
                 onChange={(event) =>
                   setQueueFilters((current) => ({
@@ -1117,7 +1161,7 @@ function CaseDetailView({
             <Field label="时间字段">
               <select
                 aria-label="时间字段排序"
-                className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                 value={queueFilters.sort}
                 onChange={(event) =>
                   setQueueFilters((current) => ({
@@ -1134,7 +1178,7 @@ function CaseDetailView({
             <Field label="排序方向">
               <select
                 aria-label="排序方向"
-                className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                 value={queueFilters.order}
                 onChange={(event) =>
                   setQueueFilters((current) => ({
@@ -1187,7 +1231,7 @@ function CaseDetailView({
                     </span>
                   )}
                   {clue.is_own_submission && (
-                    <span className="text-xs font-medium text-brand-700">
+                    <span className="text-xs font-medium text-brand-ink">
                       本人提交
                     </span>
                   )}
@@ -1466,16 +1510,18 @@ function CaseDetailView({
                       source_type: clueSourceType,
                       raw_record_reference: nullable(clueRawReference),
                       occurred_at: toIsoOrNull(clueOccurredAt),
-                      ...(clueLocationId ? {
-                        location_id: clueLocationId,
-                        location_text: null,
-                      } : {
-                        location_text: location,
-                        location_precision: clueLocationPrecision || null,
-                        location_kind: clueCoordinates ? "point" : null,
-                        longitude: clueCoordinates?.longitude ?? null,
-                        latitude: clueCoordinates?.latitude ?? null,
-                      }),
+                      ...(clueLocationId
+                        ? {
+                            location_id: clueLocationId,
+                            location_text: null,
+                          }
+                        : {
+                            location_text: location,
+                            location_precision: clueLocationPrecision || null,
+                            location_kind: clueCoordinates ? "point" : null,
+                            longitude: clueCoordinates?.longitude ?? null,
+                            latitude: clueCoordinates?.latitude ?? null,
+                          }),
                       next_action: nullable(clueNextAction),
                       attachment_ids: linkedAttachmentIds,
                     }),
@@ -1508,37 +1554,43 @@ function CaseDetailView({
                   />
                 </Field>
                 <CaseLocationSelect
+                  caseId={detail.id}
+                  token={token}
                   locations={detail.clues.map((clue) => clue.location)}
                   value={clueLocationId}
                   onChange={(location) => {
                     setClueLocationId(location?.id ?? "");
                     setClueLocation(location?.location_text ?? "");
-                    setClueLocationPrecision(location?.location_precision ?? "");
+                    setClueLocationPrecision(
+                      location?.location_precision ?? "",
+                    );
                     setClueCoordinates(null);
                   }}
                 />
-                <LocationConfirmationPicker
-                  onConfirm={(location) => {
-                    setClueLocationId("");
-                    setClueLocation(location.address);
-                    setClueLocationPrecision(location.precision);
-                    setClueCoordinates({
-                      longitude: location.longitude,
-                      latitude: location.latitude,
-                    });
-                  }}
-                  onClear={() => {
-                    setClueLocationId("");
-                    setClueLocation("");
-                    setClueLocationPrecision("");
-                    setClueCoordinates(null);
-                  }}
-                />
+                {!clueLocationId && (
+                  <LocationConfirmationPicker
+                    onConfirm={(location) => {
+                      setClueLocationId("");
+                      setClueLocation(location.address);
+                      setClueLocationPrecision(location.precision);
+                      setClueCoordinates({
+                        longitude: location.longitude,
+                        latitude: location.latitude,
+                      });
+                    }}
+                    onClear={() => {
+                      setClueLocationId("");
+                      setClueLocation("");
+                      setClueLocationPrecision("");
+                      setClueCoordinates(null);
+                    }}
+                  />
+                )}
               </div>
               <div className="space-y-3">
                 <Field label="来源类型">
                   <select
-                    className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                    className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                     value={clueSourceType}
                     onChange={(event) =>
                       setClueSourceType(
@@ -1561,6 +1613,7 @@ function CaseDetailView({
                 <Field label="地点">
                   <Input
                     value={clueLocation}
+                    disabled={!!clueLocationId}
                     onChange={(event) => {
                       setClueLocation(event.target.value);
                       setClueLocationId("");
@@ -1571,8 +1624,9 @@ function CaseDetailView({
                 </Field>
                 <Field label="地点精度">
                   <select
-                    className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                    className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                     value={clueLocationPrecision}
+                    disabled={!!clueLocationId}
                     onChange={(event) => {
                       setClueLocationId("");
                       setClueLocationPrecision(
@@ -1610,7 +1664,7 @@ function CaseDetailView({
                   <Field label="关联本人附件">
                     <select
                       multiple
-                      className="min-h-20 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                      className="min-h-20 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                       value={linkedAttachmentIds}
                       onChange={(event) =>
                         setLinkedAttachmentIds(
@@ -1660,7 +1714,7 @@ function CaseDetailView({
                 {isCommander ? "地点审核" : "提交后待人工审核"}
               </span>
             </div>
-            <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
+            <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-surface">
               {detail.places.length === 0 ? (
                 <p className="m-0 px-3 py-3 text-xs text-slate-500">
                   暂无可查看的补充地点
@@ -1793,7 +1847,7 @@ function CaseDetailView({
                   </Field>
                   <Field label="类型">
                     <select
-                      className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                      className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                       value={place.place_type}
                       onChange={(event) =>
                         setPlace({
@@ -1870,7 +1924,7 @@ function CaseDetailView({
                   </Field>
                   <Field label="可见级别">
                     <select
-                      className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                      className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
                       value={place.visibility}
                       onChange={(event) =>
                         setPlace({
@@ -1904,7 +1958,7 @@ function CaseDetailView({
               {formatBytes(resourceConfiguration.attachment_max_image_bytes)}
             </span>
           </div>
-          <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
+          <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-200 bg-surface">
             {detail.attachments.length === 0 ? (
               <p className="m-0 px-3 py-3 text-xs text-slate-500">
                 暂无可查看的图片
@@ -2056,7 +2110,7 @@ function RoleActionPanel({
           </p>
         </div>
         <a
-          className="inline-flex min-h-10 items-center justify-center rounded-md bg-brand-700 px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-700 focus:ring-offset-2"
+          className="inline-flex min-h-10 items-center justify-center rounded-md bg-brand-700 px-4 text-sm font-semibold text-white no-underline transition-colors hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-focus focus:ring-offset-2 ring-offset-surface"
           href={target}
           aria-label={`${action}（主操作）`}
         >
@@ -2231,7 +2285,7 @@ function TaskBoard({
           {tasks.map((task) => (
             <article
               key={task.id}
-              className="rounded-md border border-slate-200 bg-white p-3"
+              className="rounded-md border border-slate-200 bg-surface p-3"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <Chip size="sm" variant="soft">
@@ -2395,7 +2449,7 @@ function TaskBoard({
           <Field label="关联的已确认线索" required>
             <select
               required
-              className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+              className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
               value={draft.source_clue_id}
               onChange={(event) =>
                 setDraft({ ...draft, source_clue_id: event.target.value })
@@ -2411,7 +2465,7 @@ function TaskBoard({
           </Field>
           <Field label="志愿者">
             <select
-              className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+              className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
               value={draft.volunteer_user_id ?? ""}
               onChange={(event) =>
                 setDraft({
@@ -2440,19 +2494,23 @@ function TaskBoard({
             />
           </Field>
           <CaseLocationSelect
+            caseId={detail.id}
+            token={token}
             label="任务使用已有地点"
             locations={[
               ...detail.clues.map((clue) => clue.location),
               ...tasks.map((task) => task.location),
             ]}
             value={draft.location_id ?? ""}
-            onChange={(location) => setDraft({
-              ...draft,
-              location_id: location?.id ?? null,
-              area_text: "",
-              longitude: null,
-              latitude: null,
-            })}
+            onChange={(location) =>
+              setDraft({
+                ...draft,
+                location_id: location?.id ?? null,
+                area_text: "",
+                longitude: null,
+                latitude: null,
+              })
+            }
           />
           <Field label="任务区域" required={!draft.location_id}>
             <Input
@@ -2657,7 +2715,7 @@ function CaseSituationPanel({
         <select
           id="map-object-filter"
           aria-label="态势对象筛选"
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+          className="min-h-10 rounded-md border border-slate-300 bg-surface px-3 text-sm"
           value={filter}
           onChange={(event) =>
             setFilter(event.target.value as CaseMapItem["object_type"] | "all")
@@ -2700,7 +2758,7 @@ function CaseSituationPanel({
           {items.map((item) => (
             <article
               key={item.id}
-              className="rounded-md border border-slate-200 bg-white p-3"
+              className="rounded-md border border-slate-200 bg-surface p-3"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <Chip size="sm" variant="soft">
@@ -2770,7 +2828,7 @@ function CommandIntakePanel({
   }, [load]);
   return (
     <section
-      className="mb-5 border border-slate-200 bg-white p-4"
+      className="mb-5 border border-slate-200 bg-surface p-4"
       aria-label="待受理案件"
     >
       <div className="flex items-center justify-between gap-3">
@@ -3124,7 +3182,7 @@ function CaseCollaborationPanel({
                 {" · 更新于："}
                 {formatDate(publicProgress.generated_at)}
               </p>
-              <div className="rounded-md border border-emerald-200 bg-white p-3">
+              <div className="rounded-md border border-emerald-200 bg-surface p-3">
                 <h4 className="m-0 text-sm font-semibold text-slate-900">
                   已确认信息
                 </h4>
@@ -3146,7 +3204,7 @@ function CaseCollaborationPanel({
                   ))
                 )}
               </div>
-              <div className="rounded-md border border-amber-200 bg-white p-3">
+              <div className="rounded-md border border-amber-200 bg-surface p-3">
                 <h4 className="m-0 text-sm font-semibold text-slate-900">
                   需要补充或核实
                 </h4>
@@ -3189,7 +3247,7 @@ function CaseCollaborationPanel({
           <div className="mt-3 flex gap-2">
             <select
               aria-label="周边资源类别"
-              className="min-h-10 flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm"
+              className="min-h-10 flex-1 rounded-md border border-slate-300 bg-surface px-3 text-sm"
               value={poiCategory}
               onChange={(event) => {
                 setPoiCategory(event.target.value);
@@ -3221,7 +3279,7 @@ function CaseCollaborationPanel({
             </Button>
           </div>
           {pois && (
-            <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
+            <div className="mt-3 rounded-md border border-slate-200 bg-surface p-3">
               {pois.fallback_message && (
                 <p className="m-0 text-xs leading-5 text-amber-800">
                   {pois.fallback_message}
@@ -3332,6 +3390,8 @@ function CaseCollaborationPanel({
             <ClueDraftReviewCard
               key={draft.id}
               draft={draft}
+              token={token}
+              caseId={detail.id}
               isBusy={busy === `clue-draft:${draft.id}`}
               onReview={(payload) =>
                 void run(`clue-draft:${draft.id}`, async () => {
@@ -3356,7 +3416,7 @@ function CaseCollaborationPanel({
 
       {isCommander && (
         <div className="min-w-0">
-          <div className="rounded-md border border-slate-200 bg-white p-3">
+          <div className="rounded-md border border-slate-200 bg-surface p-3">
             <div className="flex items-center justify-between gap-3">
               <h3 className="m-0 text-base font-bold text-slate-950">
                 经授权案件摘要
@@ -3378,7 +3438,19 @@ function CaseCollaborationPanel({
               <>
                 <p className="mb-0 mt-2 text-xs text-slate-500">
                   生成于 {formatDate(summary.generated_at)} · 来源范围：
-                  {summary.source_scope.join("、")}
+                  {summary.source_scope
+                    .map(
+                      (scope) =>
+                        ({
+                          confirmed_clues: "已确认线索",
+                          unverified_clues: "待核实线索",
+                          excluded_clues: "已排除线索",
+                          all_case_tasks: "案件全部任务",
+                          own_unverified_clues: "本人提交的待核实线索",
+                          authorized_case_tasks: "获授权的案件任务",
+                        })[scope] ?? "其他授权资料",
+                    )
+                    .join("、")}
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
@@ -3417,12 +3489,40 @@ function CaseCollaborationPanel({
           <p className="mb-0 mt-1 text-xs leading-5 text-slate-600">
             线索完成人工审核后，系统会依据已授权来源范围自动生成待审核摘要；发布会替代该案件旧的已发布版本。
           </p>
+          {summaryDraft && (
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={!token || busy !== ""}
+              onPress={() =>
+                void run("summary-regenerate", async () => {
+                  if (!token) return;
+                  try {
+                    const created = await createSummaryDraft(
+                      token,
+                      detail.id,
+                      undefined,
+                      updateAiReviewStage,
+                    );
+                    setSummaryDraft(created);
+                    setSummaryEdit(created.content);
+                    setSummaryVersions((current) => [created, ...current]);
+                  } finally {
+                    setActiveAiExecution(null);
+                    setAiReviewStage(null);
+                  }
+                })
+              }
+            >
+              重新生成中文摘要
+            </Button>
+          )}
           {!summaryDraft ? (
             <p className="mb-0 mt-3 text-sm text-slate-500">
               暂无待审核摘要。审核一条线索后，系统会自动生成。
             </p>
           ) : (
-            <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
+            <div className="mt-3 rounded-md border border-slate-200 bg-surface p-3">
               <Chip size="sm" variant="soft">
                 <Chip.Label>
                   {statusLabels[summaryDraft.status] ?? summaryDraft.status}
@@ -3618,7 +3718,7 @@ function CaseCollaborationPanel({
             </div>
           )}
           {summaryVersions.length > 1 && (
-            <div className="mt-3 rounded-md border border-slate-200 bg-white p-3">
+            <div className="mt-3 rounded-md border border-slate-200 bg-surface p-3">
               <h4 className="m-0 text-sm font-semibold text-slate-900">
                 版本与差异
               </h4>
@@ -3722,15 +3822,20 @@ function CaseCollaborationPanel({
 
 function ClueDraftReviewCard({
   draft,
+  token,
+  caseId,
   isBusy,
   onReview,
 }: {
   draft: ClueDraft;
+  token: string | null;
+  caseId: string;
   isBusy: boolean;
   onReview: (payload: {
     action: "accept" | "reject";
     reason: string;
     candidate: ClueDraft["candidate"];
+    location_id?: string | null;
     field_decisions: Record<
       string,
       {
@@ -3742,6 +3847,7 @@ function ClueDraftReviewCard({
   }) => void;
 }) {
   const [reason, setReason] = useState("");
+  const [locationId, setLocationId] = useState("");
   const [candidate, setCandidate] = useState(draft.candidate);
   useEffect(() => setCandidate(draft.candidate), [draft]);
   const fields = [
@@ -3752,7 +3858,7 @@ function ClueDraftReviewCard({
   ];
 
   return (
-    <div className="mt-3 rounded-md border border-amber-200 bg-white p-3">
+    <div className="mt-3 rounded-md border border-amber-200 bg-surface p-3">
       <p className="m-0 whitespace-pre-wrap text-sm leading-6 text-slate-700">
         {draft.content}
       </p>
@@ -3795,9 +3901,17 @@ function ClueDraftReviewCard({
               fullWidth
             />
           </Field>
+          <CaseLocationSelect
+            caseId={caseId}
+            token={token}
+            locations={[]}
+            value={locationId}
+            onChange={(location) => setLocationId(location?.id ?? "")}
+          />
           <Field label="地点候选">
             <Input
               value={candidate.location_text ?? ""}
+              disabled={!!locationId}
               maxLength={500}
               onChange={(event) =>
                 setCandidate((current) => ({
@@ -3873,6 +3987,7 @@ function ClueDraftReviewCard({
               onPress={() =>
                 onReview({
                   action: "accept",
+                  ...(locationId ? { location_id: locationId } : {}),
                   reason,
                   candidate,
                   field_decisions: fieldDecisions(
@@ -4023,14 +4138,14 @@ function ReviewButton({
         {label}
       </Button>
       <AlertDialog.Backdrop
-        className="fixed inset-0 z-50 bg-slate-950/40 p-4"
+        className="fixed inset-0 z-50 bg-[#020617]/40 p-4"
         isKeyboardDismissDisabled={false}
       >
         <AlertDialog.Container className="grid min-h-full place-items-center">
           <AlertDialog.Dialog
             role="dialog"
             aria-labelledby={`review-confirmation-${clueId}`}
-            className="w-full max-w-md rounded-md bg-white p-5 shadow-xl"
+            className="w-full max-w-md rounded-md bg-surface p-5 shadow-xl"
           >
             <h4
               id={`review-confirmation-${clueId}`}
@@ -4109,7 +4224,7 @@ function RelatedCluePicker({
       />
       <select
         aria-label="选择关联线索"
-        className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+        className="min-h-10 w-full rounded-md border border-slate-300 bg-surface px-3 text-sm"
         value={selectedId}
         onChange={(event) => onChange(event.target.value, query)}
       >
@@ -4131,7 +4246,9 @@ function RelatedCluePicker({
 
 function clueOptionLabel(clue: Clue) {
   const excerpt = clue.content.replace(/\s+/g, " ").slice(0, 80);
-  const location = getClueLocation(clue).location_text ? ` · ${getClueLocation(clue).location_text}` : "";
+  const location = getClueLocation(clue).location_text
+    ? ` · ${getClueLocation(clue).location_text}`
+    : "";
   return `${statusLabels[clue.status] ?? clue.status} · ${formatDate(clue.reported_at) ?? "时间未知"} · ${excerpt}${location}`;
 }
 

@@ -3,14 +3,14 @@ import { expect, test, type Page } from "@playwright/test";
 const password = "e2e-demo-password";
 
 async function loginAs(page: Page, email: string) {
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/login", { waitUntil: "networkidle" });
   // Each test gets an isolated context, but clearing storage here also makes
   // retries deterministic when the previous attempt stopped mid-redirect.
   await page.evaluate(() => {
     sessionStorage.clear();
     localStorage.clear();
   });
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/login", { waitUntil: "networkidle" });
 
   const roleName = email.startsWith("family")
     ? "家属 / 知情人"
@@ -33,7 +33,7 @@ async function loginAs(page: Page, email: string) {
       response.ok(),
   );
   await loginDialog.getByRole("button", { name: "登录" }).click();
-  const { user } = await (await loginResponse).json() as {
+  const { user } = (await (await loginResponse).json()) as {
     user: { global_capabilities: string[] };
   };
   const expectedHeading = user.global_capabilities.includes("admin")
@@ -43,7 +43,9 @@ async function loginAs(page: Page, email: string) {
       : email.startsWith("commander")
         ? "案件指挥"
         : "总览首页";
-  await expect(page.getByRole("heading", { name: expectedHeading })).toBeVisible({
+  await expect(
+    page.getByRole("heading", { name: expectedHeading }),
+  ).toBeVisible({
     timeout: 30_000,
   });
 }
@@ -64,14 +66,16 @@ test("the browser can reach the live API through Vite's proxy", async ({
 test("invalid credentials never establish a browser session", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/login");
   await page.getByRole("button", { name: /家属 \/ 知情人/ }).click();
   const loginDialog = page.getByRole("dialog", { name: "家属 / 知情人登录" });
   await expect(loginDialog).toBeVisible();
   await loginDialog
     .getByRole("textbox", { name: "邮箱" })
     .fill("family@demo.invalid");
-  await loginDialog.getByRole("textbox", { name: "密码" }).fill("wrong-password");
+  await loginDialog
+    .getByRole("textbox", { name: "密码" })
+    .fill("wrong-password");
   await loginDialog.getByRole("button", { name: "登录" }).click();
 
   await expect(page.getByRole("alert")).toContainText("邮箱或密码错误");
@@ -84,7 +88,7 @@ test("invalid credentials never establish a browser session", async ({
 test("the redesigned login keeps role guidance and submits an access request", async ({
   page,
 }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/login");
   await expect(
     page.getByRole("heading", { name: "安归 · 统一身份入口" }),
   ).toBeVisible();
@@ -93,8 +97,12 @@ test("the redesigned login keeps role guidance and submits an access request", a
   await page.getByRole("button", { name: /志愿者/ }).click();
   const loginDialog = page.getByRole("dialog", { name: "志愿者登录" });
   await expect(loginDialog).toBeVisible();
-  await expect(loginDialog.getByRole("textbox", { name: "邮箱" })).toBeVisible();
-  await expect(loginDialog.getByRole("textbox", { name: "密码" })).toBeVisible();
+  await expect(
+    loginDialog.getByRole("textbox", { name: "邮箱" }),
+  ).toBeVisible();
+  await expect(
+    loginDialog.getByRole("textbox", { name: "密码" }),
+  ).toBeVisible();
   await loginDialog.getByRole("link", { name: "申请访问" }).click();
   await expect(page).toHaveURL(/\/access-request\?role=volunteer$/);
   await expect(
@@ -128,9 +136,7 @@ test("a family member can log in and logout, but cannot open the commander works
   await expect(page.getByRole("heading", { name: "总览首页" })).toBeVisible();
 
   await page.getByRole("button", { name: "退出登录" }).first().click();
-  await expect(
-    page.getByRole("heading", { name: "安归 · 统一身份入口" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /平安回家/ })).toBeVisible();
 });
 
 test("a commander can open command work but is redirected away from family-only work", async ({

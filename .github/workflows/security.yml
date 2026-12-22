@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      AUDIT_VERSION: "0.22.2"
       RUSTUP_DIST_SERVER: https://rsproxy.cn
       RUSTUP_UPDATE_ROOT: https://rsproxy.cn/rustup
     steps:
@@ -34,14 +35,21 @@ jobs:
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@4be7066ada62dd38de10e7b70166bc74ed198c30 # stable
 
+      - name: Cache pinned cargo-audit executable
+        id: audit-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/audit/bin/cargo-audit
+          key: cargo-audit-${{ env.AUDIT_VERSION }}-${{ runner.os }}-${{ runner.arch }}
+
       - name: Install pinned cargo-audit
+        if: steps.audit-cache.outputs.cache-hit != 'true'
         shell: bash
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/cargo-audit-target
         run: |
           set -euo pipefail
-          cargo install cargo-audit --version 0.22.2 --locked
-          cargo-audit --version
+          cargo install cargo-audit --version "$AUDIT_VERSION" --locked --root "$RUNNER_TEMP/audit"
 
       - name: Audit Cargo.lock
         # sqlx-mysql pulls in rsa only for MySQL server public-key handling.
@@ -49,7 +57,7 @@ jobs:
         # timing-oracle prerequisite of RUSTSEC-2023-0071. No upstream patch is
         # available; keep all other advisories and warnings visible.
         run: >-
-          cargo audit --file Cargo.lock
+          "$RUNNER_TEMP/audit/bin/cargo-audit" audit --file Cargo.lock
           --ignore RUSTSEC-2023-0071
 
   yarn-audit:

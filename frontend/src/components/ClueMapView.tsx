@@ -2,14 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@heroui/react";
 import { RotateCcw } from "lucide-react";
 import { useAMap } from "../hooks/useAMap";
+import { useMapViewport } from "../hooks/useMapViewport";
 import { MapTimelineCard } from "./MapTimelineCard";
+import { createMapPointPopup } from "./MapPointDetails";
+import { useCaseMapView } from "../hooks/useCaseMapView";
+import {
+  areaColors,
+  areaLabels,
+  areaStatusLabels,
+  createGeometryOverlay,
+  getAreaGeometry,
+  shapeLabels,
+} from "./mapAreaGeometry";
 import type { AMap as AMapType } from "../types/amap";
 import { LoadingState, ErrorState, EmptyState } from "./ContentState";
-import {
-  getCaseMapView,
-  type CaseMapArea,
-  type CaseMapItem,
-} from "../api/cases";
+import type { CaseMapItem } from "../api/cases";
 
 export interface ClueMapViewProps {
   caseId: string;
@@ -35,34 +42,23 @@ export function ClueMapView({
   token,
   className = "",
 }: ClueMapViewProps) {
-  const [items, setItems] = useState<CaseMapItem[]>([]);
-  const [areas, setAreas] = useState<CaseMapArea[]>([]);
-  const [dataLoading, setDataLoading] = useState(true);
-  const [dataError, setDataError] = useState<Error | null>(null);
+  return (
+    <CaseMapTimeline
+      key={caseId}
+      caseId={caseId}
+      token={token}
+      className={className}
+    />
+  );
+}
 
-  // 获取地图数据
-  useEffect(() => {
-    if (!token) {
-      setItems([]);
-      setDataLoading(false);
-      return;
-    }
-
-    setDataLoading(true);
-    setDataError(null);
-
-    getCaseMapView(token, caseId)
-      .then((response) => {
-        setItems(response.items as CaseMapItem[]);
-        setAreas(response.areas ?? []);
-      })
-      .catch((err) => {
-        setDataError(err);
-      })
-      .finally(() => {
-        setDataLoading(false);
-      });
-  }, [caseId, token]);
+function CaseMapTimeline({ caseId, token, className = "" }: ClueMapViewProps) {
+  const {
+    view: { items, areas },
+    loading: dataLoading,
+    error: dataError,
+    refresh,
+  } = useCaseMapView(caseId, token);
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
   const { map, AMap, loading, error } = useAMap({
     container: mapContainer,
@@ -71,8 +67,11 @@ export function ClueMapView({
   });
 
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const [activeAreaId, setActiveAreaId] = useState<string | null>(null);
+  const fitInitially = useMapViewport(map, `timeline:${caseId}`);
   const markersRef = useRef<Map<string, AMapType.Marker>>(new Map());
   const infoWindowRef = useRef<AMapType.InfoWindow | null>(null);
+  const areaOverlaysRef = useRef(new Map<string, AMapType.Overlay>());
 
   // The API already returns the case timeline in its authorized order. Keep
   // the same order for both cards and marker labels, so marker 2 always means
@@ -132,7 +131,9 @@ export function ClueMapView({
     if (!map || !AMap) return;
 
     // 清除旧标记
-    new Set(markersRef.current.values()).forEach((marker) => marker.setMap(null));
+    new Set(markersRef.current.values()).forEach((marker) =>
+      marker.setMap(null),
+    );
     markersRef.current.clear();
 
     if (itemsWithCoords.length === 0) return;
@@ -150,7 +151,9 @@ export function ClueMapView({
       if (item.longitude === null || item.latitude === null) return;
       // Keep every authorized timeline entry, but render one marker per shared
       // location. Alias each entry ID so every card can still focus its marker.
-      const existing = item.location_id ? locationMarkers.get(item.location_id) : undefined;
+      const existing = item.location_id
+        ? locationMarkers.get(item.location_id)
+        : undefined;
       if (existing) {
         markersRef.current.set(item.id, existing);
         return;
@@ -170,25 +173,13 @@ export function ClueMapView({
 
       // 点击标记显示信息窗体
       marker.on("click", () => {
-        const content = `
-          <div style="padding: 12px; min-width: 200px;">
-            <h3 style="margin: 0 0 8px; font-size: 15px; font-weight: bold;">
-              ${item.display_name || "未命名"}
-            </h3>
-            <p style="margin: 4px 0; font-size: 13px; color: #666;">
-              ${item.location_text || ""}
-            </p>
-            ${
-              item.occurred_at
-                ? `<p style="margin: 4px 0; font-size: 12px; color: #999;">
-                时间: ${new Date(item.occurred_at).toLocaleString("zh-CN")}
-              </p>`
-                : ""
-            }
-          </div>
-        `;
+        const records = item.location_id
+          ? timelineItems.filter(
+              (record) => record.location_id === item.location_id,
+            )
+          : [item];
 
-        infoWindowRef.current?.setContent(content);
+        infoWindowRef.current?.setContent(createMapPointPopup(records));
         infoWindowRef.current?.open(map, position);
         setActiveItemId(item.id);
       });
@@ -197,12 +188,40 @@ export function ClueMapView({
       markersRef.current.set(item.id, marker);
       if (item.location_id) locationMarkers.set(item.location_id, marker);
     });
-
-    // 自适应显示所有标记
-    if (itemsWithCoords.length > 0) {
-      map.setFitView([...new Set(markersRef.current.values())]);
-    }
   }, [map, AMap, itemsWithCoords, timelineItems, createMarkerIcon]);
+
+  useEffect(() => {
+    if (!map || !AMap) return;
+    const overlays = areaOverlaysRef.current;
+    for (const area of areas) {
+      if (area.status === "rejected") continue;
+      const overlay = createGeometryOverlay(AMap, getAreaGeometry(area), {
+        color: areaColors[area.area_type],
+        label: area.title,
+        approved: area.status === "approved",
+        selected: area.id === activeAreaId,
+      });
+      if (!overlay) continue;
+      overlay.on("click", () => {
+        setActiveAreaId(area.id);
+        setActiveItemId(null);
+        infoWindowRef.current?.close();
+      });
+      overlay.setMap(map);
+      overlays.set(area.id, overlay);
+    }
+    return () => {
+      overlays.forEach((overlay) => overlay.setMap(null));
+      overlays.clear();
+    };
+  }, [AMap, map, areas, activeAreaId]);
+
+  useEffect(() => {
+    fitInitially([
+      ...new Set(markersRef.current.values()),
+      ...areaOverlaysRef.current.values(),
+    ]);
+  }, [map, AMap, itemsWithCoords, areas, fitInitially]);
 
   // 卡片点击处理：飞到对应标记
   const handleCardClick = useCallback(
@@ -212,45 +231,36 @@ export function ClueMapView({
       const marker = markersRef.current.get(item.id);
       if (marker) {
         const position = marker.getPosition();
-        map.setZoom(16);
         map.setCenter(position);
         setActiveItemId(item.id);
+        setActiveAreaId(null);
 
-        // 自动打开信息窗体
-        setTimeout(() => {
-          const content = `
-            <div style="padding: 12px; min-width: 200px;">
-              <h3 style="margin: 0 0 8px; font-size: 15px; font-weight: bold;">
-                ${item.display_name || "未命名"}
-              </h3>
-              <p style="margin: 4px 0; font-size: 13px; color: #666;">
-                ${item.location_text || ""}
-              </p>
-              ${
-                item.occurred_at
-                  ? `<p style="margin: 4px 0; font-size: 12px; color: #999;">
-                  时间: ${new Date(item.occurred_at).toLocaleString("zh-CN")}
-                </p>`
-                  : ""
-              }
-            </div>
-          `;
-
-          infoWindowRef.current?.setContent(content);
-          infoWindowRef.current?.open(map, position);
-        }, 300);
+        const records = item.location_id
+          ? timelineItems.filter(
+              (record) => record.location_id === item.location_id,
+            )
+          : [item];
+        infoWindowRef.current?.setContent(
+          createMapPointPopup(records, item.id),
+        );
+        infoWindowRef.current?.open(map, position);
       }
     },
-    [map],
+    [map, timelineItems],
   );
 
   // 重置视图：显示所有标记
   const handleResetView = useCallback(() => {
-    if (!map || itemsWithCoords.length === 0) return;
-    map.setFitView([...new Set(markersRef.current.values())]);
+    if (!map) return;
+    const overlays = [
+      ...new Set(markersRef.current.values()),
+      ...areaOverlaysRef.current.values(),
+    ];
+    if (overlays.length) map.setFitView(overlays);
     setActiveItemId(null);
+    setActiveAreaId(null);
     infoWindowRef.current?.close();
-  }, [map, itemsWithCoords.length]);
+  }, [map]);
 
   return (
     <div
@@ -262,10 +272,7 @@ export function ClueMapView({
           {dataLoading ? (
             <LoadingState label="正在加载地图数据" />
           ) : dataError ? (
-            <ErrorState
-              message="地图数据加载失败"
-              onRetry={() => window.location.reload()}
-            />
+            <ErrorState message="地图数据加载失败" onRetry={refresh} />
           ) : timelineItems.length === 0 ? (
             <EmptyState title="暂无地图数据" />
           ) : (
@@ -273,9 +280,14 @@ export function ClueMapView({
               <MapTimelineCard
                 key={item.id}
                 item={item}
-                index={item.location_id
-                  ? timelineItems.findIndex((candidate) => candidate.location_id === item.location_id)
-                  : index}
+                index={
+                  item.location_id
+                    ? timelineItems.findIndex(
+                        (candidate) =>
+                          candidate.location_id === item.location_id,
+                      )
+                    : index
+                }
                 isActive={activeItemId === item.id}
                 onClick={() => handleCardClick(item)}
               />
@@ -290,27 +302,33 @@ export function ClueMapView({
                 区域图层
               </h3>
               {areas.map((area) => (
-                <div
-                  className="mb-2 border border-slate-200 bg-white p-2 text-xs"
+                <details
+                  className="mb-2 border border-slate-200 bg-surface p-2 text-xs"
                   key={area.id}
+                  open={activeAreaId === area.id}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <strong>{area.title}</strong>
-                    <span className="text-slate-500">
-                      {area.status === "approved" ? "已审核" : "待审核"}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-slate-500">
-                    {area.area_type === "search"
-                      ? "搜索区"
-                      : area.area_type === "searched"
-                        ? "已搜区"
-                        : area.area_type === "risk"
-                          ? "风险区"
-                          : "集合区"}{" "}
-                    · {area.vertices.length} 个顶点
-                  </div>
-                </div>
+                  <summary
+                    className="cursor-pointer"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      const overlay = areaOverlaysRef.current.get(area.id);
+                      const opening = activeAreaId !== area.id;
+                      if (opening && overlay) map?.setFitView([overlay]);
+                      setActiveItemId(null);
+                      infoWindowRef.current?.close();
+                      setActiveAreaId(opening ? area.id : null);
+                    }}
+                  >
+                    <strong>{area.title}</strong> ·{" "}
+                    {areaStatusLabels[area.status]}
+                  </summary>
+                  <p className="mt-1 text-slate-600">
+                    {areaLabels[area.area_type]} ·{" "}
+                    {shapeLabels[area.shape ?? "polygon"]}
+                  </p>
+                  {area.description && <p>{area.description}</p>}
+                  {area.review_reason && <p>审核意见 · {area.review_reason}</p>}
+                </details>
               ))}
             </section>
           )}
@@ -319,7 +337,14 @@ export function ClueMapView({
         <Button
           variant="ghost"
           onClick={handleResetView}
-          isDisabled={dataLoading || itemsWithCoords.length === 0}
+          isDisabled={
+            dataLoading ||
+            !map ||
+            (!itemsWithCoords.length &&
+              !areas.some(
+                (area) => area.vertices.length && area.status !== "rejected",
+              ))
+          }
           className="flex items-center gap-2 flex-shrink-0"
         >
           <RotateCcw className="w-4 h-4" />
@@ -337,18 +362,21 @@ export function ClueMapView({
         {!loading &&
           !error &&
           timelineItems.length > 0 &&
-          itemsWithCoords.length === 0 && (
-            <div className="pointer-events-none absolute inset-x-4 top-4 rounded-md bg-white/95 p-3 text-center text-sm text-slate-600 shadow-sm">
+          itemsWithCoords.length === 0 &&
+          !areas.some(
+            (area) => area.vertices.length && area.status !== "rejected",
+          ) && (
+            <div className="pointer-events-none absolute inset-x-4 top-4 rounded-md bg-surface/95 p-3 text-center text-sm text-slate-600 shadow-sm">
               当前线索只有文字地点，暂无可安全标注的坐标。后续请通过地点选取器确认坐标。
             </div>
           )}
         {loading && !error && (
-          <div className="absolute inset-0 grid place-items-center bg-white/80">
+          <div className="absolute inset-0 grid place-items-center bg-surface/80">
             <LoadingState label="正在加载地图" />
           </div>
         )}
         {error && (
-          <div className="absolute inset-0 grid place-items-center bg-white/90 p-4">
+          <div className="absolute inset-0 grid place-items-center bg-surface/90 p-4">
             <ErrorState
               message="地图加载失败"
               onRetry={() => window.location.reload()}

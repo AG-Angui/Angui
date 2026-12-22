@@ -5,6 +5,8 @@ runs:
   steps:
     - name: Configure Cargo and rustup paths
       shell: bash
+      env:
+        RUNNER_ENVIRONMENT: ${{ runner.environment }}
       # These values are derived from the trusted runner environment and are
       # required by later Rust toolchain steps.
       run: | # zizmor: ignore[github-env]
@@ -25,6 +27,18 @@ runs:
         export CARGO_HOME="${cargo_home}"
         export RUSTUP_HOME="${rustup_home}"
         export PATH="${cargo_home}/bin:${PATH}"
+        # Runner workspaces and temp directories are cleaned between jobs.
+        # Each self-hosted runner has its own work root and runs one job at a time.
+        target="$GITHUB_WORKSPACE/target"
+        if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+          scope=branches
+          if [[ "$GITHUB_EVENT_NAME" == push && ( "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/tags/v* ) ]]; then
+            scope=stable
+          fi
+          target="$(dirname "$RUNNER_TEMP")/cargo-target/$GITHUB_REPOSITORY_ID/$scope"
+        fi
+        echo "Cargo target directory: $target"
+        printf 'CARGO_TARGET_DIR=%s\n' "$target" >> "$GITHUB_ENV"
         if [[ -x "${cargo_home}/bin/rustup" ]]; then
           "${cargo_home}/bin/rustup" --version
           if "${cargo_home}/bin/rustup" toolchain list | grep -Eq '^stable($|[- ])'; then

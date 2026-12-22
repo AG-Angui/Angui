@@ -9,9 +9,9 @@ use uuid::Uuid;
 
 use crate::{
     entities::{
-        audit_events, case_attachments, cases, intake_answer_revisions, intake_profile_drafts,
-        intake_question_definitions, intake_session_answers, intake_session_photos,
-        intake_sessions,
+        audit_events, case_attachments, cases, elder_profiles, intake_answer_revisions,
+        intake_profile_drafts, intake_question_definitions, intake_session_answers,
+        intake_session_photos, intake_sessions,
     },
     error::ApiError,
     models::{
@@ -606,11 +606,20 @@ pub async fn start_ai_initial_review(
     let answers = parse_answers(&session)?;
     let ai_answers = answers_for_ai(&answers);
     let assessments = parse_assessments(&session)?;
+    validate_last_seen_point(&request.profile)?;
+    let confirmed_time = request
+        .profile
+        .last_seen_at
+        .as_deref()
+        .map(chrono::DateTime::parse_from_rfc3339)
+        .transpose()
+        .map_err(|_| ApiError::Validation("最后出现时间格式无效。".to_owned()))?;
+    let mut review_profile = request.profile.clone();
+    review_profile.last_seen_point = None;
     let input = serde_json::to_string(&json!({
         "family_answers": ai_answers,
-        "family_reviewed_profile": request.profile,
-        "rule_consistency_checks": assessments,
-        "review_task": "Identify only ambiguous, incomplete, or internally inconsistent family-provided information that needs the family's confirmation."
+        "family_reviewed_profile": review_profile,
+        "rule_consistency_checks": assessments
     }))
     .map_err(|_| ApiError::Internal)?;
     let reviewed_at = now();
@@ -619,12 +628,12 @@ pub async fn start_ai_initial_review(
         data_level: DataLevel::Sensitive,
         purpose: AiPurpose::IntakeDraft,
         data_region: "CN".to_owned(),
-        system_instruction: Some("Return JSON only: {issues:[{field,severity,evidence_summary,clarification_question,source_fields}]}. `severity` must be `needs_confirmation` or `warning`. Raise at most 12 concrete items based only on the supplied family answers and which configured answer fields are still unanswered. `field` and `source_fields` must be `profile` or one of: basic_information, health_status, behavior_habits, last_seen, frequent_locations, belongings, transport_ability, follow_up_clues, suspicious_motive, police_report_status. Flag placeholder, repeated-character, pure-number, or low-information descriptions for family clarification. An unanswered configured field may be cited only to explain that information is missing. Do not diagnose, decide whether any report is true, infer a current or future location, advise an emergency action, add facts, or rewrite the family's answers. An empty issues array is valid.".to_owned()),
+        system_instruction: Some("仅返回 JSON：{issues:[{field,severity,evidence_summary,clarification_question,source_fields}]}。severity 只能是 needs_confirmation 或 warning。最多给出 12 项需要家属核对的问题，说明和提问使用简体中文。以 family_reviewed_profile 为当前填写的档案，结合 family_answers 检查含糊、占位、纯数字或缺失的描述及明确矛盾。最后出现时间以 family_reviewed_profile.last_seen_at 为当前记录，服务端单独核对时间；请勿生成关于最后出现时间缺失或冲突的提示，也不要推算相对时间。last_seen 可用于地点或来源问题。field 和 source_fields 仅可使用 profile、basic_information、health_status、behavior_habits、last_seen、frequent_locations、belongings、transport_ability、follow_up_clues、suspicious_motive。不诊断、不判定事实、不推断所在位置、不建议紧急行动、不增添事实或改写答复。允许 issues 为空。".to_owned()),
         output_schema: Some(initial_review_schema()),
         output_schema_name: Some("intake_initial_review".to_owned()),
         input,
         requested_output_tokens: 700,
-        template_version: "intake-initial-review-ai-v1".to_owned(),
+        template_version: "intake-initial-review-ai-v2".to_owned(),
         input_scope_reference: "intake-session-authorized-family-review".to_owned(),
         redaction_policy_version: "intake-sensitive-minimization-v1".to_owned(),
     };
@@ -676,6 +685,10 @@ pub async fn start_ai_initial_review(
         ),
     };
     append_content_quality_issues(&mut issues, &answers);
+    if let Some(issue) = last_seen_time_review_issue(confirmed_time, answers.last_seen.as_deref()) {
+        issues.truncate(11);
+        issues.push(issue);
+    }
 
     let transaction = db.begin().await?;
     let current = intake_sessions::Entity::find_by_id(session_id)
@@ -740,7 +753,7 @@ pub async fn acknowledge_ai_initial_review(
     auth: &AuthenticatedUser,
     session_id: &str,
     request: AcknowledgeIntakeAiInitialReviewRequest,
-    gateway: &crate::ai_gateway::AiGateway,
+    _gateway: &crate::ai_gateway::AiGateway,
 ) -> Result<IntakeAiInitialReviewResponse, ApiError> {
     require_operational_member(auth)?;
     if !request.human_confirmed {
@@ -779,31 +792,22 @@ pub async fn acknowledge_ai_initial_review(
     let assessments = parse_assessments(&session)?;
     let next_review_status = acknowledged_review_status(&session.ai_initial_review_status);
 
-    // If user edited issue responses, regenerate profile with AI before moving session
-    let regenerated_profile_json = if !request.issue_responses.is_empty() {
+    let clarified_profile_json = if request.issue_responses.is_empty() {
+        None
+    } else {
         let original_profile = session
             .ai_initial_review_profile_json
-            .as_ref()
-            .ok_or_else(|| ApiError::Internal)?;
-        let original_profile: ConfirmedIntakeProfile =
+            .as_deref()
+            .ok_or(ApiError::Internal)?;
+        let mut profile: ConfirmedIntakeProfile =
             serde_json::from_str(original_profile).map_err(|_| ApiError::Internal)?;
-
-        let regenerated_profile = regenerate_profile_with_edited_issues(
-            &session,
-            &original_profile,
-            &request.issue_responses,
-            gateway,
-        )
-        .await?;
-
-        Some(serde_json::to_string(&regenerated_profile).map_err(|_| ApiError::Internal)?)
-    } else {
-        None
+        apply_review_clarifications(&mut profile, &issues, &request.issue_responses)?;
+        Some(serde_json::to_string(&profile).map_err(|_| ApiError::Internal)?)
     };
 
     let mut updated = session.into_active_model();
 
-    if let Some(profile_json) = regenerated_profile_json {
+    if let Some(profile_json) = clarified_profile_json {
         updated.ai_initial_review_profile_json = Set(Some(profile_json));
     }
 
@@ -1611,6 +1615,7 @@ pub async fn confirm_intake_session(
         ));
     }
     let submitted_profile = request.profile.clone();
+    validate_last_seen_point(&submitted_profile)?;
     let case_request = case_request_from_confirmed_profile(request);
     let transaction = db.begin().await?;
     let session = intake_sessions::Entity::find_by_id(session_id)
@@ -1693,6 +1698,34 @@ pub async fn confirm_intake_session(
         &timestamp,
     )
     .await?;
+    if let Some(point) = submitted_profile.last_seen_point {
+        use crate::services::location_service::{LocationInput, resolve};
+        let location = resolve(
+            &transaction,
+            auth,
+            &case_model.id,
+            None,
+            LocationInput {
+                text: Some(submitted_profile.last_seen_location.trim().to_owned()),
+                precision: Some("approximate".to_owned()),
+                kind: Some("point".to_owned()),
+                longitude: Some(point.longitude),
+                latitude: Some(point.latitude),
+                ..Default::default()
+            },
+            &timestamp,
+        )
+        .await?
+        .ok_or(ApiError::Internal)?;
+        let profile = elder_profiles::Entity::find()
+            .filter(elder_profiles::Column::CaseId.eq(&case_model.id))
+            .one(&transaction)
+            .await?
+            .ok_or(ApiError::Internal)?;
+        let mut profile = profile.into_active_model();
+        profile.last_seen_location_id = Set(Some(location.id));
+        profile.update(&transaction).await?;
+    }
     for photo in photos {
         case_attachments::ActiveModel {
             id: Set(Uuid::new_v4().to_string()),
@@ -1827,85 +1860,142 @@ fn acknowledged_review_status(status: &str) -> String {
     }
 }
 
-async fn regenerate_profile_with_edited_issues(
-    session: &intake_sessions::Model,
-    original_profile: &ConfirmedIntakeProfile,
-    issue_responses: &[IssueResponseEdit],
-    gateway: &crate::ai_gateway::AiGateway,
-) -> Result<ConfirmedIntakeProfile, ApiError> {
-    let answers = parse_answers(session)?;
-    let ai_answers = answers_for_ai(&answers);
+fn validate_last_seen_point(profile: &ConfirmedIntakeProfile) -> Result<(), ApiError> {
+    if let Some(point) = profile.last_seen_point.as_ref()
+        && (point.coordinate_system != "gcj02"
+            || point.name.trim() != profile.last_seen_location.trim()
+            || !(-180.0..=180.0).contains(&point.longitude)
+            || !(-90.0..=90.0).contains(&point.latitude))
+    {
+        return Err(ApiError::Validation(
+            "请重新确认最后出现地点的地图位置。".to_owned(),
+        ));
+    }
+    Ok(())
+}
 
-    // Build input with user clarifications
-    let clarifications: Vec<_> = issue_responses
-        .iter()
-        .map(|edit| {
-            json!({
-                "issue_id": edit.issue_id,
-                "clarified_answer": edit.user_answer,
-            })
-        })
-        .collect();
-
-    let input = serde_json::to_string(&json!({
-        "family_answers": ai_answers,
-        "user_clarifications": clarifications,
-        "regeneration_task": "Re-integrate the elder profile using the original answers plus the family's clarifications for flagged issues."
-    }))
-    .map_err(|_| ApiError::Internal)?;
-
-    let ai_request = AiRequest {
-        capability: AiCapability::StructuredExtraction,
-        data_level: DataLevel::Sensitive,
-        purpose: AiPurpose::IntakeDraft,
-        data_region: "CN".to_owned(),
-        system_instruction: Some(profile_extraction_system_instruction()),
-        output_schema: Some(profile_extraction_schema()),
-        output_schema_name: Some("intake_profile_candidate".to_owned()),
-        input,
-        requested_output_tokens: 900,
-        template_version: "intake-profile-extraction-v1".to_owned(),
-        input_scope_reference: "intake-session-family-answers-with-clarifications".to_owned(),
-        redaction_policy_version: "intake-sensitive-minimization-v1".to_owned(),
-    };
-
-    let execution = gateway.execute(&ai_request).await;
-
-    match execution {
-        AiExecutionResult::Completed { output, .. } => {
-            match decode_profile_extraction_output(&output, &answers) {
-                Ok((profile_output, _)) => {
-                    match validate_profile_extraction(profile_output, &answers) {
-                        Ok((profile_fields, _)) => {
-                            // Merge: keep original basic info, update descriptive fields from AI
-                            Ok(ConfirmedIntakeProfile {
-                                display_name: original_profile.display_name.clone(),
-                                age: original_profile.age,
-                                gender: original_profile.gender.clone(),
-                                physical_description: profile_fields.physical_description,
-                                clothing_description: profile_fields.clothing_description,
-                                health_notes: profile_fields.health_notes,
-                                last_seen_at: original_profile.last_seen_at.clone(),
-                                last_seen_location: original_profile.last_seen_location.clone(),
-                                mobility_notes: profile_fields.mobility_notes,
-                                transportation_ability: profile_fields.transportation_ability,
-                                frequent_locations: profile_fields.frequent_locations,
-                                behavior_habits: profile_fields.behavior_habits,
-                                suspicious_motive: profile_fields.suspicious_motive,
-                            })
-                        }
-                        Err(error) => Err(ApiError::Validation(format!(
-                            "regenerated profile validation failed: {}",
-                            error
-                        ))),
-                    }
-                }
-                Err(_) => Err(ApiError::Internal),
-            }
+/// Apply family-authored clarifications only to the fields they explicitly select.
+fn apply_review_clarifications(
+    profile: &mut ConfirmedIntakeProfile,
+    issues: &[IntakeAiInitialReviewIssue],
+    responses: &[IssueResponseEdit],
+) -> Result<(), ApiError> {
+    let mut seen = std::collections::HashSet::new();
+    let mut edited_fields = std::collections::HashSet::new();
+    for response in responses {
+        let Some(issue) = issues.iter().find(|issue| issue.id == response.issue_id) else {
+            return Err(ApiError::Validation(
+                "该初审项已失效，请重新运行初审。".to_owned(),
+            ));
+        };
+        let value = response.user_answer.trim();
+        if !seen.insert(&response.issue_id) || value.is_empty() || value.chars().count() > 500 {
+            return Err(ApiError::Validation(
+                "初审补充答复必须唯一且为 1–500 字。".to_owned(),
+            ));
         }
-        AiExecutionResult::Degraded { .. } | AiExecutionResult::Failed { .. } => Err(
-            ApiError::Conflict("AI profile regeneration is temporarily unavailable".to_owned()),
-        ),
+        let slot = match issue.field.as_str() {
+            "basic_information" => &mut profile.physical_description,
+            "health_status" => &mut profile.health_notes,
+            "behavior_habits" => &mut profile.behavior_habits,
+            "frequent_locations" => &mut profile.frequent_locations,
+            "belongings" => &mut profile.clothing_description,
+            "transport_ability" => &mut profile.transportation_ability,
+            "suspicious_motive" => &mut profile.suspicious_motive,
+            "last_seen" => {
+                if let Ok(time) = chrono::DateTime::parse_from_rfc3339(value) {
+                    profile.last_seen_at = Some(time.to_rfc3339());
+                } else if profile.last_seen_location != value {
+                    profile.last_seen_location = value.to_owned();
+                    profile.last_seen_point = None;
+                }
+                continue;
+            }
+            _ => {
+                return Err(ApiError::Validation(
+                    "请返回表单修改此项并重新运行初审。".to_owned(),
+                ));
+            }
+        };
+        if edited_fields.insert(issue.field.as_str()) {
+            *slot = Some(value.to_owned());
+            continue;
+        }
+        match slot.as_mut() {
+            Some(existing) if existing == value || existing.lines().any(|line| line == value) => {}
+            Some(existing) if !existing.trim().is_empty() => {
+                existing.push('\n');
+                existing.push_str(value);
+            }
+            _ => *slot = Some(value.to_owned()),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod clarification_tests {
+    use super::*;
+
+    #[test]
+    fn initial_review_compares_explicit_times_and_leaves_relative_dates_for_the_family() {
+        let time = chrono::DateTime::parse_from_rfc3339("2026-12-20T15:00:00+08:00").unwrap();
+        assert!(last_seen_time_review_issue(Some(time), Some("小区东门")).is_none());
+        assert!(
+            last_seen_time_review_issue(Some(time), Some("时间：2026-12-20T07:00:00Z")).is_none()
+        );
+        let conflict =
+            last_seen_time_review_issue(Some(time), Some("时间：2026-12-20T08:00:00Z")).unwrap();
+        assert_eq!(conflict.field, "last_seen_at");
+        assert!(conflict.evidence_summary.contains("不同"));
+        let ambiguous = last_seen_time_review_issue(Some(time), Some("昨天下午三点")).unwrap();
+        assert!(ambiguous.evidence_summary.contains("缺少可直接比较"));
+        let missing = last_seen_time_review_issue(None, Some("小区东门")).unwrap();
+        assert!(missing.evidence_summary.contains("尚未填写"));
+    }
+
+    #[test]
+    fn clarifications_preserve_unrelated_profile_values() {
+        let mut profile: ConfirmedIntakeProfile = serde_json::from_value(json!({
+            "display_name": "测试人员",
+            "physical_description": "戴眼镜",
+            "last_seen_at": "2026-11-03T12:18:00+08:00",
+            "last_seen_location": "测试小区西门",
+            "last_seen_point": {
+                "name": "测试小区西门", "coordinate_system": "gcj02",
+                "longitude": 116.4, "latitude": 39.9
+            }
+        }))
+        .unwrap();
+        let issues: Vec<_> = ["belongings", "last_seen", "frequent_locations"]
+            .into_iter()
+            .map(|field| IntakeAiInitialReviewIssue {
+                id: field.to_owned(),
+                field: field.to_owned(),
+                severity: "needs_confirmation".to_owned(),
+                evidence_summary: "等待家属补充".to_owned(),
+                clarification_question: "请补充信息".to_owned(),
+                source_fields: vec![field.to_owned()],
+            })
+            .collect();
+        let responses: Vec<_> = issues
+            .iter()
+            .zip(["灰色上衣", "测试小区东门", "测试广场"])
+            .map(|(issue, value)| IssueResponseEdit {
+                issue_id: issue.id.clone(),
+                user_answer: value.to_owned(),
+            })
+            .collect();
+        apply_review_clarifications(&mut profile, &issues, &responses).unwrap();
+        assert_eq!(profile.physical_description.as_deref(), Some("戴眼镜"));
+        assert_eq!(
+            profile.last_seen_at.as_deref(),
+            Some("2026-11-03T12:18:00+08:00")
+        );
+        assert_eq!(profile.clothing_description.as_deref(), Some("灰色上衣"));
+        assert_eq!(profile.frequent_locations.as_deref(), Some("测试广场"));
+        assert_eq!(profile.last_seen_location, "测试小区东门");
+        assert_eq!(profile.last_seen_point, None);
     }
 }
 
@@ -2220,6 +2310,56 @@ async fn write_audit<C: ConnectionTrait>(
     .insert(db)
     .await?;
     Ok(())
+}
+
+fn last_seen_time_review_issue(
+    confirmed: Option<chrono::DateTime<chrono::FixedOffset>>,
+    original: Option<&str>,
+) -> Option<IntakeAiInitialReviewIssue> {
+    let original = original.unwrap_or_default();
+    let explicit_times: Vec<_> = original
+        .split(|ch: char| {
+            ch.is_whitespace() || matches!(ch, '，' | '。' | '、' | ',' | '；' | ';' | '：')
+        })
+        .filter_map(|part| chrono::DateTime::parse_from_rfc3339(part).ok())
+        .collect();
+    let ambiguous_time = explicit_times.is_empty()
+        && ([
+            "昨天", "前天", "今天", "上周", "上午", "下午", "凌晨", "傍晚", "中午", "晚上",
+        ]
+        .iter()
+        .any(|marker| original.contains(marker))
+            || (original.contains('月') && original.contains('日'))
+            || original
+                .chars()
+                .zip(original.chars().skip(1))
+                .any(|(a, b)| a.is_ascii_digit() && b == ':'));
+    let (evidence, question, sources) = match confirmed {
+        None => (
+            "确认表单尚未填写最后出现时间。",
+            "如果知道具体日期和时间，请在确认表单补填；不确定可保留为空。",
+            vec!["profile"],
+        ),
+        Some(time) if explicit_times.iter().any(|original| *original != time) => (
+            "确认表单与原始问询填写的最后出现时间不同。",
+            "请核对确认表单中的最后出现时间。",
+            vec!["last_seen", "profile"],
+        ),
+        Some(_) if ambiguous_time => (
+            "原始问询中的时间缺少可直接比较的日期、时间或时区。",
+            "请确认上方表单中的具体日期和时间是否与原始描述一致。",
+            vec!["last_seen", "profile"],
+        ),
+        Some(_) => return None,
+    };
+    Some(IntakeAiInitialReviewIssue {
+        id: Uuid::new_v4().to_string(),
+        field: "last_seen_at".to_owned(),
+        severity: "needs_confirmation".to_owned(),
+        evidence_summary: evidence.to_owned(),
+        clarification_question: question.to_owned(),
+        source_fields: sources.into_iter().map(str::to_owned).collect(),
+    })
 }
 
 fn append_content_quality_issues(

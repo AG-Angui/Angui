@@ -9,7 +9,7 @@ import {
 } from "./support";
 
 async function useAccount(page: Page, token: string, path: string) {
-  await page.goto("/");
+  await page.goto("/login");
   await page.evaluate((sessionToken) => {
     sessionStorage.clear();
     sessionStorage.setItem("angui.session.token", sessionToken);
@@ -50,13 +50,14 @@ test("learner cannot see a single-choice answer before submitting and receives r
     uniqueTestSuffix(testInfo),
   );
   const adminToken = await tokenFor(request, accounts.admin);
+  const prompt = `E2E: 哪项是经过审核的培训说明？ ${uniqueTestSuffix(testInfo)}`;
   const question = await apiPost(
     request,
     adminToken,
     "/api/admin/learning/questions",
     {
       source_resource_id: resource.resourceId,
-      prompt: "E2E: 哪项是经过审核的培训说明？",
+      prompt,
       question_type: "single_choice",
       difficulty: "basic",
       tags: ["e2e"],
@@ -102,11 +103,24 @@ test("learner cannot see a single-choice answer before submitting and receives r
 
   const learnerToken = await tokenFor(request, accounts.learner);
   await useAccount(page, learnerToken, "/learning");
-  await expect(page.getByText("E2E: 哪项是经过审核的培训说明？")).toBeVisible();
+  await page.getByLabel("搜索学习内容").fill(prompt);
+  await page.getByRole("button", { name: "搜索", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "学习分类" })
+    .getByRole("button", { name: "理论题库" })
+    .click();
+  await page.getByRole("button", { name: "开始练习", exact: true }).click();
+  await expect(page.getByText(prompt)).toBeVisible();
   await expect(
     page.getByText("解析只有提交完成后才会由服务端返回。"),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "已审核培训说明" }).click();
+  await page
+    .getByRole("radio", { name: "已审核培训说明", exact: true })
+    .check();
+  await expect(
+    page.getByText("解析只有提交完成后才会由服务端返回。"),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "提交答案", exact: true }).click();
   await expect(page.getByText("回答正确。", { exact: false })).toBeVisible();
   await expect(
     page.getByText("解析只有提交完成后才会由服务端返回。"),
@@ -144,6 +158,7 @@ test("learner category governance carries a draft through publication and filter
   expect(enabled.status).toBe("enabled");
 
   await useAccount(page, learnerToken, "/learning");
+  await page.getByText("分享资料与申请分类", { exact: true }).click();
   const draftSection = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "提交学习资源草稿" }) });
@@ -207,46 +222,14 @@ test("learner category governance carries a draft through publication and filter
   await expect(publishedCard).toContainText(categoryName);
   await expect(publishedCard).toContainText("#e2e-tag");
 
-  const categoryFilterResponse = page.waitForResponse((response) => {
-    const url = new URL(response.url());
-    return (
-      response.request().method() === "GET" &&
-      url.pathname === "/api/learning/resources" &&
-      url.searchParams.get("category_id") === categoryId &&
-      !url.searchParams.has("tag")
-    );
-  });
-  await page.getByLabel("分类筛选").selectOption(categoryId);
-  const categoryResources = (await (
-    await categoryFilterResponse
-  ).json()) as Array<{
-    id: string;
-    category: { id: string } | null;
-  }>;
-  expect(categoryResources).toEqual([
-    expect.objectContaining({
-      id: draft.id,
-      category: expect.objectContaining({ id: categoryId }),
-    }),
-  ]);
+  await page.getByLabel("分类筛选").selectOption(`resource:${categoryId}`);
+  await expect(page.locator(".learning-resource-card")).toHaveCount(1);
   await expect(publishedCard).toBeVisible();
 
-  const tagFilterResponse = page.waitForResponse((response) => {
-    const url = new URL(response.url());
-    return (
-      response.request().method() === "GET" &&
-      url.pathname === "/api/learning/resources" &&
-      url.searchParams.get("category_id") === categoryId &&
-      url.searchParams.get("tag") === "e2e-tag"
-    );
-  });
   await page.getByLabel("标签筛选").selectOption("e2e-tag");
-  const tagResources = (await (await tagFilterResponse).json()) as Array<{
-    id: string;
-    tags: string[];
-  }>;
-  expect(tagResources).toEqual([
-    expect.objectContaining({ id: draft.id, tags: ["e2e-tag", "onboarding"] }),
-  ]);
+  await expect(page.locator(".learning-resource-card")).toHaveCount(1);
   await expect(publishedCard).toBeVisible();
+  await page.getByLabel("搜索学习内容").fill("no-matching-e2e-resource");
+  await page.getByRole("button", { name: "搜索", exact: true }).click();
+  await expect(publishedCard).toHaveCount(0);
 });

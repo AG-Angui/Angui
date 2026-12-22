@@ -1,5 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaseDetail } from "../api/cases";
 import { FamilyCaseProgressPage } from "./FamilyCaseProgressPage";
@@ -18,6 +25,7 @@ const mocked = vi.hoisted(() => ({
 
 vi.mock("../auth/useAuth", () => ({ useAuth: () => mocked.auth }));
 vi.mock("../api/cases", () => ({
+  listCaseLocations: vi.fn().mockResolvedValue([]),
   getCase: (...args: unknown[]) => mocked.getCase(...args),
   getCasePublicProgress: (...args: unknown[]) =>
     mocked.getCasePublicProgress(...args),
@@ -95,9 +103,9 @@ const detailWithAttachment: CaseDetail = {
   ],
 };
 
-function renderPage() {
+function renderPage(path = "/family/cases/case-1") {
   return render(
-    <MemoryRouter initialEntries={["/family/cases/case-1"]}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route
           path="/family/cases/:caseId"
@@ -137,6 +145,38 @@ describe("FamilyCaseProgressPage", () => {
     mocked.updateElderProfile.mockResolvedValue(detail);
   });
 
+  it("isolates a late response when navigating to another case", async () => {
+    let resolveFirst!: (value: CaseDetail) => void;
+    mocked.getCase.mockImplementation((_token: string, id: string) =>
+      id === "case-1"
+        ? new Promise<CaseDetail>((resolve) => {
+            resolveFirst = resolve;
+          })
+        : Promise.resolve({ ...detail, id, case_code: "AG-SYNTHETIC-SECOND" }),
+    );
+    render(
+      <MemoryRouter initialEntries={["/family/cases/case-1"]}>
+        <Link to="/family/cases/case-2">切换合成案件</Link>
+        <Routes>
+          <Route
+            path="/family/cases/:caseId"
+            element={<FamilyCaseProgressPage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(mocked.getCase).toHaveBeenCalledWith("family-token", "case-1"),
+    );
+    fireEvent.click(screen.getByRole("link", { name: "切换合成案件" }));
+    expect(await screen.findByText(/案件 AG-SYNTHETIC-SECOND/)).toBeVisible();
+    await act(async () => {
+      resolveFirst(detail);
+    });
+    expect(screen.getByText(/案件 AG-SYNTHETIC-SECOND/)).toBeVisible();
+    expect(screen.queryByText(/案件 AG-CASE-1/)).toBeNull();
+  });
+
   it("shows reviewed public progress without leaking internal clue content", async () => {
     renderPage();
     expect(
@@ -147,6 +187,208 @@ describe("FamilyCaseProgressPage", () => {
       screen.getByText(/提交的资料、地点和线索会先进入人工审核/),
     ).toBeInTheDocument();
     expect(screen.queryByText("secret internal clue")).not.toBeInTheDocument();
+  });
+
+  it("orders only confirmed public API events newest first and keeps review separate from case status", async () => {
+    mocked.getCase.mockResolvedValue({
+      ...detail,
+      clues: [
+        {
+          id: "internal",
+          content: "secret internal clue",
+          status: "confirmed",
+          attachment_ids: ["attachment-1"],
+        },
+      ],
+    });
+    mocked.getCasePublicProgress.mockResolvedValue({
+      case_id: "case-1",
+      status: "resolved",
+      publication_status: "reviewed_public",
+      generated_at: "2026-11-09T23:59:00Z",
+      confirmed_progress: [
+        {
+          clue_id: "old",
+          progress_type: "confirmed_update",
+          review_status: "confirmed",
+          updated_at: "2026-11-08T08:00:00Z",
+        },
+        {
+          clue_id: "latest",
+          progress_type: "confirmed_update",
+          review_status: "confirmed",
+          updated_at: "2026-11-09T08:00:00Z",
+        },
+        {
+          clue_id: "not-public",
+          progress_type: "family_follow_up",
+          review_status: "pending_review",
+          updated_at: "2026-11-10T08:00:00Z",
+        },
+      ],
+      requested_family_information: [
+        {
+          clue_id: "own-pending",
+          progress_type: "family_follow_up",
+          review_status: "pending_review",
+          updated_at: "2026-11-08T09:00:00Z",
+        },
+        {
+          clue_id: "own-follow-up",
+          progress_type: "family_follow_up",
+          review_status: "needs_verification",
+          updated_at: "2026-11-08T10:00:00Z",
+        },
+      ],
+      safety_and_contact_reminders: [],
+    });
+    const { container } = renderPage();
+    const timeline = await screen.findByRole("list", {
+      name: "已审核公开进展时间线",
+    });
+    const events = within(timeline).getAllByRole("listitem");
+    expect(events).toHaveLength(2);
+    expect(events[0].querySelector("time")).toHaveAttribute(
+      "datetime",
+      "2026-11-09T08:00:00Z",
+    );
+    expect(events[1].querySelector("time")).toHaveAttribute(
+      "datetime",
+      "2026-11-08T08:00:00Z",
+    );
+    expect(screen.getByLabelText("案件状态摘要")).toHaveTextContent("已找到");
+    expect(screen.getByText("本人线索待人工审核")).toBeInTheDocument();
+    expect(screen.getByText("本人线索待核实")).toBeInTheDocument();
+    expect(screen.getByText(/等待审核不等于需要重新提交/)).toBeInTheDocument();
+    expect(screen.queryByText("secret internal clue")).not.toBeInTheDocument();
+    expect(within(timeline).queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(container.querySelectorAll("main")).toHaveLength(0);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByText(/暂不提供事件正文、发布人或关联附件/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows an honest empty state and retries an initial read error", async () => {
+    mocked.getCasePublicProgress.mockRejectedValueOnce(new Error("offline"));
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("暂时无法读取");
+    fireEvent.click(screen.getByRole("button", { name: "重试加载" }));
+    expect(
+      await screen.findByRole("heading", { name: "公开进展" }),
+    ).toBeInTheDocument();
+    expect(mocked.getCasePublicProgress).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not manufacture timeline milestones when there are no public events", async () => {
+    mocked.getCasePublicProgress.mockResolvedValue({
+      case_id: "case-1",
+      status: "active",
+      publication_status: "reviewed_public",
+      generated_at: "2026-11-09T23:59:00Z",
+      confirmed_progress: [],
+      requested_family_information: [],
+      safety_and_contact_reminders: [],
+    });
+    renderPage();
+    expect(
+      await screen.findByText(
+        "目前还没有新的公开进展。审核完成后会在这里更新。",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: "已审核公开进展时间线" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("暂无已审核的公开进展，请留意后续更新。"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/受理成功|正在搜寻|已完成.*%/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps a failed clue submission and allows retry without claiming it is public", async () => {
+    mocked.createClue.mockRejectedValueOnce(new Error("offline"));
+    renderPage("/family/cases/case-1?section=clue");
+    const input = await screen.findByRole("textbox", { name: "新线索内容" });
+    fireEvent.change(input, { target: { value: "合成可核对观察" } });
+    fireEvent.change(screen.getByLabelText("受控原始记录引用"), {
+      target: { value: "synthetic-reference" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "提交线索" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "线索暂时没有提交成功",
+    );
+    expect(input).toHaveValue("合成可核对观察");
+    expect(screen.getByLabelText("受控原始记录引用")).toHaveValue(
+      "synthetic-reference",
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "提交线索" }));
+    expect(
+      await screen.findByText("线索已提交，正在等待人工审核。"),
+    ).toHaveAttribute("role", "status");
+    expect(input).toHaveValue("");
+    expect(mocked.createClue).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves unsaved profile corrections across refresh and failed save", async () => {
+    mocked.updateElderProfile.mockRejectedValueOnce(new Error("offline"));
+    renderPage();
+    await screen.findByRole("heading", { name: "公开进展" });
+    fireEvent.click(screen.getByRole("button", { name: /补充或更正人物资料/ }));
+    fireEvent.change(screen.getByLabelText("体貌"), {
+      target: { value: "合成长内容更正".repeat(20) },
+    });
+    mocked.getCase.mockResolvedValue({
+      ...detail,
+      elder_profile: { ...detail.elder_profile },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "刷新进展" }));
+    await waitFor(() => expect(mocked.getCase).toHaveBeenCalledTimes(2));
+    expect(screen.getByLabelText("体貌")).toHaveValue(
+      "合成长内容更正".repeat(20),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "保存人物摘要" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "人物摘要暂时无法保存",
+    );
+    expect(screen.getByLabelText("体貌")).toHaveValue(
+      "合成长内容更正".repeat(20),
+    );
+  });
+
+  it("retains selected photo on upload failure for a second attempt", async () => {
+    mocked.uploadCaseAttachment
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({});
+    renderPage();
+    const picker = await screen.findByLabelText("选择图片");
+    const file = new File(["synthetic-image"], "synthetic.png", {
+      type: "image/png",
+    });
+    fireEvent.change(picker, { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("button", { name: "上传图片" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("图片未能提交");
+    expect(screen.getByRole("button", { name: "上传图片" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "上传图片" }));
+    expect(
+      await screen.findByText("图片已提交，正在等待人工审核。"),
+    ).toHaveAttribute("role", "status");
+    expect(mocked.uploadCaseAttachment).toHaveBeenLastCalledWith(
+      "family-token",
+      "case-1",
+      file,
+      5 * 1024 * 1024,
+    );
+  });
+
+  it("opens and focuses the existing clue form from the homepage shortcut", async () => {
+    renderPage("/family/cases/case-1?section=clue");
+    const input = await screen.findByRole("textbox", { name: "新线索内容" });
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(mocked.createClue).not.toHaveBeenCalled();
   });
 
   it("submits a supplementary family clue through the safe public action", async () => {

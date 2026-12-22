@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openAppPage } from "./helpers";
 import {
   accounts,
   apiGet,
@@ -17,7 +18,7 @@ async function useAccount(page: Page, token: string, path: string) {
     sessionStorage.clear();
     sessionStorage.setItem("angui.session.token", sessionToken);
   }, token);
-  await page.goto(path, { waitUntil: "networkidle" });
+  await openAppPage(page, path);
 }
 
 test("a family clue moves through commander review and returns as confirmed progress", async ({
@@ -29,15 +30,20 @@ test("a family clue moves through commander review and returns as confirmed prog
   const familyToken = await tokenFor(request, accounts.family);
   const clueContent = `Browser clue ${suffix}: north gate observation.`;
 
+  const familyCaseCard = page
+    .getByRole("region", { name: "案件列表" })
+    .getByRole("article", {
+      name: `求助记录：${fixture.displayName}`,
+      exact: true,
+    });
+  const familyCaseLink = familyCaseCard.getByRole("link", {
+    name: "查看公开进展",
+  });
   await useAccount(page, familyToken, "/family");
-  const familyCaseLink = page.getByRole("link", {
-    name: fixture.displayName,
-    exact: false,
-  });
-  await expect(page.getByRole("region", { name: "案件列表" })).toBeVisible({
-    timeout: 15_000,
-  });
-  await expect(familyCaseLink).toBeVisible();
+  await expect(familyCaseLink).toHaveAttribute(
+    "href",
+    `/family/cases/${fixture.caseId}`,
+  );
   await familyCaseLink.click();
   await page.getByRole("button", { name: /提交一条新线索/ }).click();
   await page.getByLabel("新线索内容").fill(clueContent);
@@ -72,15 +78,11 @@ test("a family clue moves through commander review and returns as confirmed prog
   ).toBeVisible({ timeout: 15_000 });
 
   await useAccount(page, familyToken, "/family");
-  const confirmedFamilyCaseLink = page.getByRole("link", {
-    name: fixture.displayName,
-    exact: false,
-  });
-  await expect(page.getByRole("region", { name: "案件列表" })).toBeVisible();
-  await expect(confirmedFamilyCaseLink).toBeVisible();
-  await confirmedFamilyCaseLink.click();
+  await familyCaseLink.click();
   await expect(page.getByRole("heading", { name: "公开进展" })).toBeVisible();
-  await expect(page.getByText("已审核的进展更新")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "已审核的进展更新", exact: true }),
+  ).toBeVisible();
 });
 
 test("a commander creates a collaboration space through the browser and its activity remains case-restricted", async ({
@@ -95,11 +97,17 @@ test("a commander creates a collaboration space through the browser and its acti
   const spaceName = `East search ${suffix}`;
 
   await useAccount(page, commanderToken, `/command/cases/${fixture.caseId}`);
-  await expect(page.getByRole("region", { name: "协作空间" })).toBeVisible();
-  await page.getByLabel("协作空间名称").fill(spaceName);
-  await page.getByRole("button", { name: "创建空间" }).click();
+  await page.getByRole("button", { name: "案件资料", exact: true }).click();
+  const collaborationSpaces = page.getByRole("region", {
+    name: "协作空间",
+    exact: true,
+  });
+  await collaborationSpaces.getByLabel("协作空间名称").fill(spaceName);
+  await collaborationSpaces.getByRole("button", { name: "创建空间" }).click();
 
-  const commanderSpaceRow = page.locator("li").filter({ hasText: spaceName });
+  const commanderSpaceRow = collaborationSpaces
+    .locator("li")
+    .filter({ hasText: spaceName });
   await expect(
     commanderSpaceRow.getByRole("button", { name: "开始位置共享" }),
   ).toBeVisible();
@@ -193,7 +201,8 @@ test("a commander creates a collaboration space through the browser and its acti
     ]),
   );
 
-  await useAccount(page, volunteerToken, "/volunteer");
+  await useAccount(page, volunteerToken, `/volunteer?case=${fixture.caseId}`);
+  await page.getByRole("button", { name: "完整案件协作工具" }).click();
   const volunteerSpace = page.locator("li").filter({ hasText: spaceName });
   await expect(
     volunteerSpace.getByRole("button", { name: "同意并加入" }),
@@ -203,19 +212,20 @@ test("a commander creates a collaboration space through the browser and its acti
   await volunteerSpace.getByRole("button", { name: "同意并加入" }).click();
   await expect(volunteerSpace.getByText("已在空间中")).toBeVisible();
 
+  const volunteerActivity = volunteerSpace.getByRole("region", {
+    name: "协作空间消息与状态",
+  });
   await expect(
-    volunteerSpace.getByRole("button", { name: "开始位置共享" }),
+    volunteerActivity.getByRole("button", { name: "开始位置共享" }),
   ).toBeVisible();
-  await volunteerSpace.getByRole("button", { name: "开始位置共享" }).click();
-  await expect(
-    volunteerSpace.getByRole("button", { name: "停止位置共享" }).first(),
-  ).toBeVisible();
-  await volunteerSpace
+  await volunteerActivity
+    .getByRole("button", { name: "开始位置共享" })
+    .click();
+  await volunteerActivity
     .getByRole("button", { name: "停止位置共享" })
-    .last()
     .click();
   await expect(
-    volunteerSpace.getByRole("button", { name: "开始位置共享" }),
+    volunteerActivity.getByRole("button", { name: "开始位置共享" }),
   ).toBeVisible();
   await expect(
     volunteerSpace.getByText(`Commander update ${suffix}`),

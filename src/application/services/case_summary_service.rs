@@ -144,16 +144,16 @@ fn source_scope(role: CaseRole) -> Vec<String> {
 fn safety_reminders(role: CaseRole) -> Vec<String> {
     match role {
         CaseRole::Commander => vec![
-            "Only human-reviewed clues marked confirmed are confirmed facts.".to_owned(),
-            "Keep task assignments and search directions within authorized case roles.".to_owned(),
+            "只有经人工审核并标记为已确认的线索可作为已确认事实。".to_owned(),
+            "仅在获授权的案件角色之间共享任务安排和搜索方向。".to_owned(),
         ],
         CaseRole::Family => vec![
-            "Only human-reviewed clues marked confirmed are confirmed facts.".to_owned(),
-            "Do not share sensitive case information publicly.".to_owned(),
+            "只有经人工审核并标记为已确认的线索可作为已确认事实。".to_owned(),
+            "请勿公开传播案件敏感信息。".to_owned(),
         ],
         CaseRole::Volunteer => vec![
-            "Follow the safety briefing for each assigned task.".to_owned(),
-            "Stop work and notify the commander if conditions become unsafe.".to_owned(),
+            "请遵循分配任务的安全说明。".to_owned(),
+            "如遇不安全情况，请停止行动并通知指挥人员。".to_owned(),
         ],
     }
 }

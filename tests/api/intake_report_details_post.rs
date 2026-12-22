@@ -233,6 +233,7 @@ async fn intake_report_details_require_explicit_fields_and_keep_photos_owner_sco
         health_notes: None,
         last_seen_at: None,
         last_seen_location: "测试小区南门".to_owned(),
+        last_seen_point: None,
         mobility_notes: None,
         transportation_ability: None,
         frequent_locations: None,
@@ -250,6 +251,12 @@ async fn intake_report_details_require_explicit_fields_and_keep_photos_owner_sco
     )
     .await
     .expect("quality review should degrade safely for a session without photos");
+    assert!(
+        empty_photo_review
+            .issues
+            .iter()
+            .any(|issue| issue.field == "last_seen_at")
+    );
     intake_session_service::acknowledge_ai_initial_review(
         &context.database,
         &family,
@@ -296,8 +303,14 @@ async fn intake_report_details_require_explicit_fields_and_keep_photos_owner_sco
                 physical_description: Some("戴帽子".to_owned()),
                 clothing_description: None,
                 health_notes: None,
-                last_seen_at: None,
+                last_seen_at: Some("2026-07-25T15:00:00+08:00".to_owned()),
                 last_seen_location: "虚构社区南门".to_owned(),
+                last_seen_point: Some(angui::models::IntakeLocation {
+                    name: "虚构社区南门".to_owned(),
+                    longitude: 116.4,
+                    latitude: 39.9,
+                    coordinate_system: "gcj02".to_owned(),
+                }),
                 mobility_notes: None,
                 transportation_ability: None,
                 frequent_locations: None,
@@ -309,6 +322,14 @@ async fn intake_report_details_require_explicit_fields_and_keep_photos_owner_sco
     )
     .await
     .expect("quality review should degrade safely");
+    assert!(!review.issues.iter().any(|issue| {
+        issue.field == "last_seen_at" && issue.evidence_summary.contains("尚未填写")
+    }));
+    let reviewed_profile = review.reviewed_profile.as_ref().unwrap();
+    assert_eq!(
+        reviewed_profile.last_seen_at.as_deref(),
+        Some("2026-07-25T15:00:00+08:00")
+    );
     let acknowledged = intake_session_service::acknowledge_ai_initial_review(
         &context.database,
         &family,
@@ -330,25 +351,18 @@ async fn intake_report_details_require_explicit_fields_and_keep_photos_owner_sco
         session_id,
         ConfirmIntakeSessionRequest {
             human_confirmed: true,
-            profile: ConfirmedIntakeProfile {
-                display_name: "虚构老人".to_owned(),
-                age: None,
-                gender: None,
-                physical_description: Some("戴帽子".to_owned()),
-                clothing_description: None,
-                health_notes: None,
-                last_seen_at: None,
-                last_seen_location: "虚构社区南门".to_owned(),
-                mobility_notes: None,
-                transportation_ability: None,
-                frequent_locations: None,
-                behavior_habits: None,
-                suspicious_motive: None,
-            },
+            profile: acknowledged.reviewed_profile.unwrap(),
         },
     )
     .await
     .expect("controlled photo should allow confirmed case creation");
+    let locations =
+        angui::services::location_service::list(&context.database, &family, &confirmed.case_id)
+            .await
+            .expect("family can reuse the authorized last-seen location");
+    assert_eq!(locations.len(), 1);
+    assert_eq!(locations[0].location_text.as_deref(), Some("虚构社区南门"));
+    assert_eq!(locations[0].longitude, None);
     assert!(
         case_attachments::Entity::find()
             .filter(case_attachments::Column::CaseId.eq(&confirmed.case_id))

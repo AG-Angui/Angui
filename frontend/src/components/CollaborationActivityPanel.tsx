@@ -251,8 +251,12 @@ export function CollaborationActivityPanel({
           {error}
         </p>
       )}
-      <CollaborationSpaceMap members={snapshot.members} locations={locations} />
-      <div className="mt-3 max-h-48 overflow-auto border border-slate-200 bg-white p-2">
+      <CollaborationSpaceMap
+        key={spaceId}
+        members={snapshot.members}
+        locations={locations}
+      />
+      <div className="mt-3 max-h-48 overflow-auto border border-slate-200 bg-surface p-2">
         <div className="mb-2 flex items-center gap-1 text-xs font-medium text-slate-600">
           <MessageSquareText size={14} />
           最近消息
@@ -401,7 +405,7 @@ export function CollaborationActivityPanel({
           <strong>语音线索候选</strong>
           {voiceCandidates.map((candidate) => (
             <div
-              className="mt-2 rounded border border-slate-200 bg-white p-2"
+              className="mt-2 rounded border border-slate-200 bg-surface p-2"
               key={candidate.id}
             >
               <span>

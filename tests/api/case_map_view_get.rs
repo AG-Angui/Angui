@@ -156,6 +156,13 @@ async fn get_case_map_view_returns_only_role_necessary_layers_with_text_fallback
     .await;
     let volunteer_items = volunteer_view["items"].as_array().expect("map items");
     assert!(volunteer_items.iter().any(|item| item["id"] == task_id));
+    assert_eq!(
+        volunteer_items
+            .iter()
+            .filter(|item| item["object_type"] == "task")
+            .count(),
+        1,
+    );
     assert!(
         !volunteer_items
             .iter()

@@ -16,8 +16,7 @@ jobs:
   build-and-publish:
     runs-on: angui-preview
     timeout-minutes: 45
-    # A release publishes runtime artifacts. Do not read or write mutable CI
-    # caches here; clean tag builds prevent cache-poisoning from affecting them.
+    # Reuse the local main/tag target tree and rerun all release checks.
     permissions:
       contents: read
       packages: write
@@ -80,26 +79,25 @@ jobs:
         env:
           DATABASE_URL: postgres://angui:angui@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/angui
         run: |
-          target/release/migration up
-          target/release/migration status
-          target/release/migration refresh
-          target/release/migration status
+          "$CARGO_TARGET_DIR/release/migration" up
+          "$CARGO_TARGET_DIR/release/migration" status
+          "$CARGO_TARGET_DIR/release/migration" refresh
+          "$CARGO_TARGET_DIR/release/migration" status
 
       - name: Exercise release migrations against MySQL
         env:
           DATABASE_URL: mysql://angui:angui@127.0.0.1:${{ job.services.mysql.ports['3306'] }}/angui
         run: |
-          target/release/migration up
-          target/release/migration status
-          target/release/migration refresh
-          target/release/migration status
+          "$CARGO_TARGET_DIR/release/migration" up
+          "$CARGO_TARGET_DIR/release/migration" status
+          "$CARGO_TARGET_DIR/release/migration" refresh
+          "$CARGO_TARGET_DIR/release/migration" status
 
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
         with:
           node-version: 24
           # setup-node v6 enables package-manager caching automatically when it
-          # detects a packageManager field. Release artifacts must be built
-          # without mutable CI caches.
+          # detects a packageManager field. Keep remote caching disabled.
           package-manager-cache: false
           registry-url: https://registry.npmmirror.com
           mirror: https://npmmirror.com/mirrors/node
@@ -121,9 +119,9 @@ jobs:
         run: |
           set -euo pipefail
           install -d .preview/backend .preview/frontend
-          install -m 755 target/release/angui .preview/backend/angui
-          install -m 755 target/release/angui-admin .preview/backend/angui-admin
-          install -m 755 target/release/migration .preview/backend/migration
+          install -m 755 "$CARGO_TARGET_DIR/release/angui" .preview/backend/angui
+          install -m 755 "$CARGO_TARGET_DIR/release/angui-admin" .preview/backend/angui-admin
+          install -m 755 "$CARGO_TARGET_DIR/release/migration" .preview/backend/migration
           cp -a frontend/dist/. .preview/frontend/
 
       - name: Compute release metadata

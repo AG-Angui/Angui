@@ -66,6 +66,8 @@ mod m0063_create_space_message_receipts;
 mod m0064_create_locations;
 mod m0065_link_record_locations;
 mod m0066_extend_knowledge_schema;
+mod m0067_link_last_seen_location;
+mod m0068_extend_case_map_areas;
 
 use sea_orm_migration::sea_orm::{DbBackend, Statement};
 
@@ -141,6 +143,8 @@ impl MigratorTrait for Migrator {
             Box::new(m0064_create_locations::Migration),
             Box::new(m0065_link_record_locations::Migration),
             Box::new(m0066_extend_knowledge_schema::Migration),
+            Box::new(m0067_link_last_seen_location::Migration),
+            Box::new(m0068_extend_case_map_areas::Migration),
         ]
     }
 }

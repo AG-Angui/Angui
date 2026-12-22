@@ -44,8 +44,8 @@ export default defineConfig({
     // Readiness goes through Vite's proxy, so both the frontend listener and
     // the backend health endpoint must be available before tests begin.
     url: `http://127.0.0.1:${frontendPort}/api/health`,
-    // A cold Cargo cache compiles the migration and application binaries
-    // before the health endpoint becomes available.
+    // CI supplies the prebuilt binaries through ANGUI_E2E_BIN_DIR. Local runs
+    // compile the binaries in start-e2e.mjs when that variable is absent.
     timeout: 300_000,
     reuseExistingServer,
     env: {
@@ -63,6 +63,8 @@ export default defineConfig({
       ANGUI_DEMO_GRANT_REVIEWER_ADMINS: "1",
       ANGUI_ATTACHMENT_STORAGE_DIRECTORY: `.e2e/attachments-${runId}`,
       ANGUI_AUDIO_STORAGE_DIRECTORY: `.e2e/audio-${runId}`,
+      // The browser suite uses map fallbacks and mocks without a live AMap service.
+      VITE_AMAP_JS_API_KEY: "",
       VITE_API_PROXY_TARGET: `http://127.0.0.1:${backendPort}`,
       RUST_LOG: "info,sqlx=warn",
     },

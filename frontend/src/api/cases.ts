@@ -6,7 +6,7 @@ import {
   type SseEventListener,
 } from "./client";
 import type { AccountType, GlobalCapability } from "./auth";
-import { getClueLocation } from "../caseLocations";
+import { getClueLocation, notifyCaseLocationsChanged } from "../caseLocations";
 
 export type CaseRole = "family" | "commander" | "volunteer";
 export type CaseStatus =
@@ -37,7 +37,10 @@ export interface CaseLocation {
   location_radius_meters: number | null;
 }
 
-export function listCaseLocations(token: string, caseId: string): Promise<CaseLocation[]> {
+export function listCaseLocations(
+  token: string,
+  caseId: string,
+): Promise<CaseLocation[]> {
   return apiRequest<CaseLocation[]>(`/cases/${caseId}/locations`, {}, token);
 }
 
@@ -364,6 +367,7 @@ export type CaseMapObjectType =
 export type MapLocationPrecision = "exact" | "approximate" | "unknown";
 export interface CaseMapItem {
   location_id?: string | null;
+  notes?: string | null;
   id: string;
   object_type: CaseMapObjectType;
   display_name: string | null;
@@ -401,6 +405,12 @@ export interface CaseMapArea {
   task_id: string | null;
   clue_id: string | null;
   version: number;
+  shape?: MapAreaShape;
+  radius_meters?: number | null;
+  created_by_user_id?: string | null;
+  reviewed_at?: string | null;
+  review_reason?: string | null;
+  archived_at?: string | null;
   vertices: Array<{
     vertex_order: number;
     latitude: number;
@@ -410,6 +420,19 @@ export interface CaseMapArea {
   ends_at: string | null;
   created_at: string;
   updated_at: string;
+}
+export type MapAreaShape = "point" | "polyline" | "polygon" | "circle";
+export interface MapAreaPayload {
+  area_type: CaseMapArea["area_type"];
+  shape: MapAreaShape;
+  radius_meters: number | null;
+  title: string;
+  description: string | null;
+  vertices: Array<{ longitude: number; latitude: number }>;
+  task_id: string | null;
+  clue_id: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
 }
 export interface CaseSummaryClue {
   clue_id: string;
@@ -552,6 +575,8 @@ export interface TaskListPage {
 }
 export interface CreateTaskPayload {
   location_id?: string | null;
+  map_area_id?: string;
+  map_area_expected_version?: number;
   source_clue_id: string;
   volunteer_user_id?: string;
   volunteer_user_ids?: string[];
@@ -633,7 +658,10 @@ export function createClue(
     `/cases/${caseId}/clues`,
     { method: "POST", body: JSON.stringify(payload) },
     token,
-  );
+  ).then((clue) => {
+    if (clue.location_id) notifyCaseLocationsChanged(caseId);
+    return clue;
+  });
 }
 
 export function getCasePublicProgress(
@@ -665,6 +693,48 @@ export function getCaseMapView(
   caseId: string,
 ): Promise<CaseMapView> {
   return apiRequest<CaseMapView>(`/cases/${caseId}/map-view`, {}, token);
+}
+
+export function createCaseMapArea(
+  token: string,
+  caseId: string,
+  payload: MapAreaPayload,
+) {
+  return apiRequest<CaseMapArea>(
+    `/cases/${caseId}/map-areas`,
+    { method: "POST", body: JSON.stringify(payload) },
+    token,
+  );
+}
+
+export function updateCaseMapArea(
+  token: string,
+  caseId: string,
+  areaId: string,
+  payload: MapAreaPayload & { expected_version: number },
+) {
+  return apiRequest<CaseMapArea>(
+    `/cases/${caseId}/map-areas/${areaId}`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    token,
+  );
+}
+
+export function reviewCaseMapArea(
+  token: string,
+  caseId: string,
+  areaId: string,
+  payload: {
+    expected_version: number;
+    action: "approve" | "return" | "archive";
+    reason: string;
+  },
+) {
+  return apiRequest<CaseMapArea>(
+    `/cases/${caseId}/map-areas/${areaId}/review`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    token,
+  );
 }
 
 export function getCaseSummary(
@@ -708,7 +778,10 @@ export function createCaseTask(
     `/cases/${caseId}/tasks`,
     { method: "POST", body: JSON.stringify(payload) },
     token,
-  );
+  ).then((task) => {
+    if (task.location_id) notifyCaseLocationsChanged(caseId);
+    return task;
+  });
 }
 
 export function updateTaskStatus(
@@ -930,6 +1003,7 @@ export function reviewClueDraft(
     action: "accept" | "reject";
     reason: string;
     candidate: ClueDraftCandidate;
+    location_id?: string | null;
     field_decisions: Record<string, ClueDraftFieldDecision>;
   },
 ): Promise<ClueDraft> {
@@ -937,7 +1011,10 @@ export function reviewClueDraft(
     `/cases/${caseId}/clue-drafts/${draftId}/review`,
     { method: "PATCH", body: JSON.stringify(payload) },
     token,
-  );
+  ).then((draft) => {
+    if (payload.action === "accept") notifyCaseLocationsChanged(caseId);
+    return draft;
+  });
 }
 
 export function listCasePois(
@@ -1287,6 +1364,19 @@ export function updateElderProfile(
   return apiRequest<CaseDetail>(
     `/cases/${caseId}/elder-profile`,
     { method: "PATCH", body: JSON.stringify(payload) },
+    token,
+  );
+}
+
+export function findCaseMemberCandidate(
+  token: string,
+  caseId: string,
+  email: string,
+  caseRole: CaseRole,
+): Promise<{ email: string; display_name: string }> {
+  return apiRequest(
+    `/cases/${caseId}/members/candidate`,
+    { method: "POST", body: JSON.stringify({ email, case_role: caseRole }) },
     token,
   );
 }

@@ -158,6 +158,12 @@ export interface ConfirmedIntakeProfile {
   health_notes: string | null;
   last_seen_at: string | null;
   last_seen_location: string;
+  last_seen_point?: {
+    name: string;
+    longitude: number;
+    latitude: number;
+    coordinate_system: "gcj02";
+  } | null;
   mobility_notes?: string | null;
   transportation_ability?: string | null;
   frequent_locations?: string | null;

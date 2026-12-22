@@ -12,9 +12,14 @@ const databaseFiles = [
   `${databaseFile}-wal`,
 ];
 const executableSuffix = process.platform === "win32" ? ".exe" : "";
+const binaryDirectory = process.env.ANGUI_E2E_BIN_DIR
+  ? resolve(process.env.ANGUI_E2E_BIN_DIR)
+  : resolve(workspaceRoot, "target", "debug");
 const debugExecutable = (name) =>
-  resolve(workspaceRoot, "target", "debug", `${name}${executableSuffix}`);
+  resolve(binaryDirectory, `${name}${executableSuffix}`);
 const frontendPort = process.env.ANGUI_E2E_FRONTEND_PORT ?? "5174";
+const vite = resolve(frontendRoot, "node_modules/vite/bin/vite.js");
+const frontendBuild = resolve(e2eDirectory, `frontend-${frontendPort}`);
 
 function run(program, args, cwd = workspaceRoot) {
   return new Promise((resolveRun, rejectRun) => {
@@ -45,7 +50,9 @@ async function prepareDatabase() {
       rm(resolve(workspaceRoot, file), { force: true }),
     ),
   );
-  await run("cargo", ["build", "--workspace", "--locked", "--bins"]);
+  if (!process.env.ANGUI_E2E_BIN_DIR) {
+    await run("cargo", ["build", "--workspace", "--locked", "--bins"]);
+  }
   await run(debugExecutable("migration"), ["up"]);
   await run(debugExecutable("angui-admin"), ["bootstrap-demo"]);
 }
@@ -55,12 +62,22 @@ function start(program, args, cwd) {
 }
 
 await prepareDatabase();
+// Serve the built app so navigation does not depend on hundreds of separate
+// Vite development-module requests surviving transient browser network changes.
+await run(
+  process.execPath,
+  [vite, "build", "--outDir", frontendBuild, "--emptyOutDir"],
+  frontendRoot,
+);
 
 const backend = start(debugExecutable("angui"), [], workspaceRoot);
 const frontend = start(
   process.execPath,
   [
-    "node_modules/vite/bin/vite.js",
+    vite,
+    "preview",
+    "--outDir",
+    frontendBuild,
     "--host",
     "127.0.0.1",
     "--port",

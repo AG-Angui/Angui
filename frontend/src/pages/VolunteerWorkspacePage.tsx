@@ -54,6 +54,7 @@ import { LocationConfirmationPicker } from "../components/LocationConfirmationPi
 import { CaseLocationSelect } from "../components/CaseLocationSelect";
 import { getClueLocation, getTaskLocationText } from "../caseLocations";
 import { ApiClientError } from "../api/client";
+import { VolunteerWorkbench } from "./VolunteerWorkbench";
 
 const statusLabels: Record<TaskStatus, string> = {
   pending_claim: "待申请",
@@ -82,6 +83,7 @@ type WorkspaceCase = {
 };
 type ClueDraft = {
   locationId?: string | null;
+  coordinates?: { longitude: number; latitude: number } | null;
   content: string;
   location: string;
   precision: "exact" | "approximate" | null;
@@ -162,6 +164,16 @@ function poiSourceLabel(source: string) {
 }
 
 export function VolunteerWorkspacePage() {
+  const { token } = useAuth();
+  return (
+    <VolunteerWorkbench
+      key={token ?? "anonymous"}
+      tools={<VolunteerWorkspaceTools />}
+    />
+  );
+}
+
+function VolunteerWorkspaceTools() {
   const { token } = useAuth();
   const [cases, setCases] = useState<WorkspaceCase[]>([]);
   const [myTasks, setMyTasks] = useState<CaseTask[]>([]);
@@ -309,7 +321,7 @@ export function VolunteerWorkspacePage() {
       <article
         key={task.id}
         data-testid="volunteer-task-card"
-        className="rounded-md border border-slate-200 bg-white p-4 shadow-sm"
+        className="rounded-md border border-slate-200 bg-surface p-4 shadow-sm"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -659,15 +671,15 @@ export function VolunteerWorkspacePage() {
 
   const myTaskIds = new Set(myTasks.map((task) => task.id));
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 lg:px-10 lg:py-10">
+    <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 lg:px-10 lg:py-10">
       <header className="mb-7 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <span className="mb-1 block text-xs font-semibold text-slate-500">
             志愿协作
           </span>
-          <h1 className="m-0 text-2xl font-bold text-slate-950 lg:text-3xl">
+          <h2 className="m-0 text-2xl font-bold text-slate-950 lg:text-3xl">
             我的任务
-          </h1>
+          </h2>
           <p className="mb-0 mt-1 text-sm text-slate-600">
             案件信息、开放任务、待核查线索与周边资源。
           </p>
@@ -722,7 +734,7 @@ export function VolunteerWorkspacePage() {
             return (
               <article
                 key={workspace.detail.id}
-                className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+                className="rounded-lg border border-slate-200 bg-surface p-5 shadow-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -868,15 +880,25 @@ export function VolunteerWorkspacePage() {
                               source_type: "field_report",
                               content: clueDraft.content.trim(),
                               occurred_at: localNow(),
-                              ...(clueDraft.locationId ? {
-                                location_id: clueDraft.locationId,
-                                location_text: null,
-                              } : {
-                                location_text: clueDraft.location.trim() || null,
-                                location_precision: clueDraft.location.trim()
-                                  ? (clueDraft.precision ?? "approximate")
-                                  : null,
-                              }),
+                              ...(clueDraft.locationId
+                                ? {
+                                    location_id: clueDraft.locationId,
+                                    location_text: null,
+                                  }
+                                : {
+                                    location_text:
+                                      clueDraft.location.trim() || null,
+                                    location_precision:
+                                      clueDraft.location.trim()
+                                        ? (clueDraft.precision ?? "approximate")
+                                        : null,
+                                    ...(clueDraft.coordinates
+                                      ? {
+                                          ...clueDraft.coordinates,
+                                          location_kind: "point" as const,
+                                        }
+                                      : {}),
+                                  }),
                             });
                             setClueDrafts((value) => ({
                               ...value,
@@ -914,24 +936,32 @@ export function VolunteerWorkspacePage() {
                         fullWidth
                       />
                       <CaseLocationSelect
+                        caseId={workspace.detail.id}
+                        token={token}
                         locations={[
-                          ...workspace.detail.clues.map((clue) => clue.location),
+                          ...workspace.detail.clues.map(
+                            (clue) => clue.location,
+                          ),
                           ...workspace.tasks.map((task) => task.location),
                         ]}
                         value={clueDraft.locationId ?? ""}
-                        onChange={(selected) => setClueDrafts((value) => ({
-                          ...value,
-                          [workspace.detail.id]: {
-                            ...clueDraft,
-                            locationId: selected?.id ?? null,
-                            location: selected?.location_text ?? "",
-                            precision: null,
-                          },
-                        }))}
+                        onChange={(selected) =>
+                          setClueDrafts((value) => ({
+                            ...value,
+                            [workspace.detail.id]: {
+                              ...clueDraft,
+                              locationId: selected?.id ?? null,
+                              coordinates: null,
+                              location: selected?.location_text ?? "",
+                              precision: null,
+                            },
+                          }))
+                        }
                       />
                       <Input
                         aria-label="观察地点"
                         value={clueDraft.location}
+                        disabled={!!clueDraft.locationId}
                         maxLength={500}
                         placeholder="可选：地点文字说明"
                         onChange={(event) =>
@@ -941,36 +971,44 @@ export function VolunteerWorkspacePage() {
                               ...clueDraft,
                               location: event.target.value,
                               locationId: null,
+                              coordinates: null,
                               precision: "approximate",
                             },
                           }))
                         }
                         fullWidth
                       />
-                      <LocationConfirmationPicker
-                        onConfirm={(location) =>
-                          setClueDrafts((value) => ({
-                            ...value,
-                            [workspace.detail.id]: {
-                              ...clueDraft,
-                              location: location.address,
-                              locationId: null,
-                              precision: location.precision,
-                            },
-                          }))
-                        }
-                        onClear={() =>
-                          setClueDrafts((value) => ({
-                            ...value,
-                            [workspace.detail.id]: {
-                              ...clueDraft,
-                              location: "",
-                              locationId: null,
-                              precision: null,
-                            },
-                          }))
-                        }
-                      />
+                      {!clueDraft.locationId && (
+                        <LocationConfirmationPicker
+                          onConfirm={(location) =>
+                            setClueDrafts((value) => ({
+                              ...value,
+                              [workspace.detail.id]: {
+                                ...clueDraft,
+                                location: location.address,
+                                locationId: null,
+                                coordinates: {
+                                  longitude: location.longitude,
+                                  latitude: location.latitude,
+                                },
+                                precision: location.precision,
+                              },
+                            }))
+                          }
+                          onClear={() =>
+                            setClueDrafts((value) => ({
+                              ...value,
+                              [workspace.detail.id]: {
+                                ...clueDraft,
+                                location: "",
+                                locationId: null,
+                                coordinates: null,
+                                precision: null,
+                              },
+                            }))
+                          }
+                        />
+                      )}
                       <Button
                         type="submit"
                         size="sm"
@@ -995,7 +1033,7 @@ export function VolunteerWorkspacePage() {
                     <div className="mt-2 flex flex-wrap gap-2">
                       <select
                         aria-label="附近资源类别"
-                        className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-sm"
+                        className="min-h-9 rounded-md border border-slate-300 bg-surface px-2 text-sm"
                         value={category}
                         onChange={(event) =>
                           setPoiCategory((value) => ({
@@ -1222,7 +1260,7 @@ export function VolunteerWorkspacePage() {
           })}
         </section>
       )}
-    </main>
+    </div>
   );
 }
 

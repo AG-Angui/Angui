@@ -15,6 +15,19 @@ async fn post_case_members_applies_invitation_role_and_duplicate_rules() {
     let case_id = context.create_case().await;
     let family_token = context.token(FAMILY).await;
     let app = crate::init_api_app!(&context);
+    let candidate = test::call_service(
+        &app,
+        test::TestRequest::post()
+            .uri(&format!("/api/cases/{case_id}/members/candidate"))
+            .insert_header((header::AUTHORIZATION, format!("Bearer {family_token}")))
+            .set_json(serde_json::json!({ "email": COMMANDER, "case_role": "commander" }))
+            .to_request(),
+    )
+    .await;
+    assert_eq!(candidate.status(), StatusCode::OK);
+    let candidate: Value = test::read_body_json(candidate).await;
+    assert_eq!(candidate["email"], COMMANDER);
+    assert!(candidate.get("global_capabilities").is_none());
     let invite_commander = test::call_service(
         &app,
         test::TestRequest::post()

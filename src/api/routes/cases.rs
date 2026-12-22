@@ -107,6 +107,10 @@ pub fn configure(config: &mut web::ServiceConfig) {
                 "/{case_id}/attachments/{attachment_id}",
                 web::get().to(download_attachment),
             )
+            .route(
+                "/{case_id}/members/candidate",
+                web::post().to(find_case_member_candidate),
+            )
             .route("/{case_id}/members", web::get().to(list_case_members))
             .route("/{case_id}/members", web::post().to(add_case_member)),
     );
@@ -199,6 +203,17 @@ async fn accept_command(
 ) -> Result<HttpResponse, ApiError> {
     Ok(HttpResponse::Ok()
         .json(case_service::accept_command_case(&state.db, &auth, &case_id).await?))
+}
+
+async fn find_case_member_candidate(
+    state: web::Data<AppState>,
+    auth: AuthenticatedUser,
+    case_id: web::Path<String>,
+    request: web::Json<AddCaseMemberRequest>,
+) -> Result<HttpResponse, ApiError> {
+    Ok(HttpResponse::Ok().json(
+        case_service::find_case_member_candidate(&state.db, &auth, &case_id, &request).await?,
+    ))
 }
 
 async fn list_case_members(
@@ -362,23 +377,31 @@ async fn get_map_view(
 ) -> Result<HttpResponse, ApiError> {
     let detail = case_service::get_case(&state.db, &auth, &case_id).await?;
     let task_items =
-        crate::services::task_service::list_all_visible_tasks(&state.db, &auth, &case_id).await?;
+        crate::services::task_service::list_map_tasks(&state.db, &auth, &case_id).await?;
     let mut items = Vec::new();
     if detail.access_role != CaseRole::Volunteer
         && let Some(location_text) = detail.elder_profile.last_seen_location
     {
+        let location = crate::services::location_service::last_seen(&state.db, &case_id).await?;
+        let precise = location
+            .as_ref()
+            .filter(|_| detail.access_role == CaseRole::Commander);
         items.push(CaseMapItem {
-            location_id: None,
+            location_id: location.as_ref().map(|location| location.id.clone()),
             id: format!("case:{}:last-seen", detail.id),
             object_type: "last_seen".to_owned(),
             display_name: None,
-            longitude: None,
-            latitude: None,
+            longitude: precise.and_then(|location| location.longitude),
+            latitude: precise.and_then(|location| location.latitude),
             location_text: Some(location_text),
-            location_precision: "unknown".to_owned(),
+            location_precision: precise.map_or_else(
+                || "unknown".to_owned(),
+                |location| location.location_precision.clone(),
+            ),
             source: "case_profile".to_owned(),
             occurred_at: detail.elder_profile.last_seen_at,
             reported_at: None,
+            notes: None,
             review_status: "pending_review".to_owned(),
             related_task_id: None,
             updated_at: detail.updated_at.clone(),
@@ -423,6 +446,9 @@ async fn get_map_view(
                 source: clue.source_type.clone(),
                 occurred_at: clue.occurred_at.clone(),
                 reported_at: Some(clue.reported_at.clone()),
+                notes: (detail.access_role == CaseRole::Commander)
+                    .then(|| clue.next_action.clone())
+                    .flatten(),
                 review_status: clue.status.clone(),
                 related_task_id: None,
                 updated_at: clue.updated_at.clone(),
@@ -445,6 +471,7 @@ async fn get_map_view(
             source: "task".to_owned(),
             occurred_at: Some(task.due_at),
             reported_at: Some(task.created_at),
+            notes: task.background,
             review_status: task.status,
             related_task_id: Some(task.id),
             updated_at: task.updated_at,
@@ -466,7 +493,9 @@ async fn get_map_view(
                     .or(Some(left.updated_at.as_str())),
             )
     });
-    let areas = crate::services::case_map_area_service::list(&state.db, &auth, &case_id).await?;
+    let mut areas =
+        crate::services::case_map_area_service::list(&state.db, &auth, &case_id).await?;
+    areas.retain(|area| area.archived_at.is_none());
     Ok(HttpResponse::Ok().json(CaseMapViewResponse { items, areas }))
 }
 

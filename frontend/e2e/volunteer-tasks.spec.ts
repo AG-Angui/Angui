@@ -9,7 +9,7 @@ import {
 } from "./support";
 
 async function useAccount(page: Page, token: string, path: string) {
-  await page.goto("/");
+  await page.goto("/login");
   await page.evaluate((sessionToken) => {
     sessionStorage.clear();
     sessionStorage.setItem("angui.session.token", sessionToken);
@@ -27,7 +27,11 @@ test("a volunteer can apply for an open task and the application is persisted", 
   const volunteerToken = await tokenFor(request, accounts.volunteer);
 
   await useAccount(page, volunteerToken, "/volunteer");
+  await page
+    .getByRole("button", { name: "完整案件协作工具", exact: true })
+    .click();
   const taskCard = page
+    .getByRole("dialog", { name: "完整案件协作工具" })
     .getByTestId("volunteer-task-card")
     .filter({ hasText: task.title });
   await expect(

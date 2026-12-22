@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { CaseDetail, CaseRole, CaseStatus, Clue } from "../api/cases";
@@ -32,6 +32,8 @@ const mocked = vi.hoisted(() => ({
   auth: { token: "test-session" as string | null },
   getCase: vi.fn(),
   getCaseMapView: vi.fn(),
+  getCaseSummary: vi.fn(),
+  listTaskCollaborationLocations: vi.fn(),
   getCasePublicProgress: vi.fn(),
   getLatestSummaryDraft: vi.fn(),
   getCaseResourceConfiguration: vi.fn(),
@@ -52,8 +54,18 @@ vi.mock("../auth/useAuth", () => ({
   useAuth: () => ({ token: mocked.auth.token }),
 }));
 vi.mock("../api/cases", () => ({
+  listCaseLocations: vi.fn().mockResolvedValue([]),
+  findCaseMemberCandidate: vi.fn(
+    async (_token: string, _caseId: string, email: string) => ({
+      email,
+      display_name: "符合条件的成员",
+    }),
+  ),
   getCase: (...args: unknown[]) => mocked.getCase(...args),
   getCaseMapView: (...args: unknown[]) => mocked.getCaseMapView(...args),
+  getCaseSummary: (...args: unknown[]) => mocked.getCaseSummary(...args),
+  listTaskCollaborationLocations: (...args: unknown[]) =>
+    mocked.listTaskCollaborationLocations(...args),
   getCasePublicProgress: (...args: unknown[]) =>
     mocked.getCasePublicProgress(...args),
   getLatestSummaryDraft: (...args: unknown[]) =>
@@ -125,6 +137,35 @@ function detail(
 }
 
 describe("CaseWorkspacePage", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_AMAP_JS_API_KEY", "");
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1440,
+    });
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute("open", "");
+      this.querySelector<HTMLElement>("button")?.focus();
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute("open");
+    };
+    mocked.getCaseSummary.mockResolvedValue({
+      last_confirmed_information: null,
+      confirmed_clues: [],
+      pending_verification: [],
+      current_focus: [],
+    });
+    mocked.listTaskCollaborationLocations.mockResolvedValue([]);
+    mocked.getCaseMapView.mockResolvedValue({ items: [], areas: [] });
+    mocked.listCaseTasks.mockResolvedValue({
+      items: [],
+      page: 1,
+      page_size: 25,
+      total: 0,
+    });
+    mocked.listCaseMembers.mockResolvedValue([]);
+  });
   it("lets a commander review a pending family place with a reason", async () => {
     vi.clearAllMocks();
     const commandDetail = detail(
@@ -197,6 +238,7 @@ describe("CaseWorkspacePage", () => {
     render(<CaseWorkspacePage mode="commander" />);
 
     await screen.findByRole("heading", { name: "指挥地点审核案件" });
+    fireEvent.click(screen.getByRole("button", { name: "案件操作" }));
     const reason = await screen.findByRole("textbox", {
       name: "审核地点“模拟体检地点”的理由",
     });
@@ -428,21 +470,24 @@ describe("CaseWorkspacePage", () => {
     render(<CaseWorkspacePage mode="commander" />);
 
     expect(
-      await screen.findByRole("heading", { name: "指挥工作台" }),
+      await screen.findByRole("heading", { name: "Commander workspace" }),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText("地图核心工作区")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "当前任务" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "任务看板" }),
+    ).not.toBeInTheDocument();
+    await waitFor(() => expect(mocked.getCaseMapView).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "案件操作" }));
     expect(screen.getByText("权限：指挥人员")).toBeInTheDocument();
-    const taskHeading = screen.getByRole("heading", { name: "任务看板" });
-    const clueHeading = screen.getByRole("heading", { name: "线索" });
-    expect(taskHeading.compareDocumentPosition(clueHeading)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
     expect(
-      screen.getByRole("link", { name: "前往任务和审核区（主操作）" }),
-    ).toHaveAttribute("href", "#task-board");
-    expect(document.getElementById("task-board")).toBeInTheDocument();
-    expect(
-      screen.getByText("案件状态与成员管理").closest("details"),
-    ).not.toHaveAttribute("open");
+      screen.getByRole("heading", { name: "任务看板" }),
+    ).toBeInTheDocument();
+    expect(document.getElementById("case-map")).not.toBeInTheDocument();
+    expect(mocked.getCaseMapView).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("lets a commander accept a minimal pending case before viewing it", async () => {
@@ -532,27 +577,13 @@ describe("CaseWorkspacePage", () => {
 
     render(<CaseWorkspacePage mode="commander" />);
 
-    expect(
-      await screen.findByRole("navigation", { name: "案件详情导航" }),
-    ).toBeInTheDocument();
+    const mapSituation = await screen.findByLabelText("地图核心工作区");
     expect(screen.getByRole("link", { name: "返回案件列表" })).toHaveAttribute(
       "href",
       "/command",
     );
-    expect(screen.getByRole("link", { name: "任务与审核" })).toHaveAttribute(
-      "href",
-      "#case-tasks",
-    );
-    expect(screen.getByRole("link", { name: "态势与线索" })).toHaveAttribute(
-      "href",
-      "#case-clues",
-    );
-    const mapSituation = screen.getByLabelText("地图态势与文字降级");
     expect(
-      await within(mapSituation).findByRole("heading", {
-        level: 4,
-        name: "Fictional market",
-      }),
+      await within(mapSituation).findByText("Fictional market"),
     ).toBeInTheDocument();
     expect(
       within(mapSituation).getByText("North gate, fictional park"),
@@ -799,9 +830,17 @@ describe("CaseWorkspacePage", () => {
     render(<CaseWorkspacePage mode="commander" />);
 
     await screen.findByRole("heading", { name: "指挥案件" });
+    fireEvent.click(screen.getByRole("button", { name: "案件操作" }));
     fireEvent.change(screen.getByPlaceholderText("成员邮箱"), {
       target: { value: "volunteer@demo.invalid" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "查找成员" }));
+    fireEvent.change(
+      await screen.findByRole("combobox", { name: "选择案件成员" }),
+      {
+        target: { value: "volunteer@demo.invalid" },
+      },
+    );
     fireEvent.click(screen.getByRole("button", { name: "添加案件成员" }));
 
     await waitFor(() =>
@@ -852,6 +891,13 @@ describe("CaseWorkspacePage", () => {
     fireEvent.change(screen.getByPlaceholderText("成员邮箱"), {
       target: { value: "family-member@demo.invalid" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "查找成员" }));
+    fireEvent.change(
+      await screen.findByRole("combobox", { name: "选择案件成员" }),
+      {
+        target: { value: "family-member@demo.invalid" },
+      },
+    );
     fireEvent.click(screen.getByRole("button", { name: "添加案件成员" }));
 
     await waitFor(() =>
@@ -890,6 +936,7 @@ describe("CaseWorkspacePage", () => {
     render(<CaseWorkspacePage mode="commander" />);
 
     await screen.findByRole("heading", { name: "已关闭案件" });
+    fireEvent.click(screen.getByRole("button", { name: "案件操作" }));
     expect(
       screen.queryByRole("button", { name: "提交线索" }),
     ).not.toBeInTheDocument();
@@ -928,6 +975,7 @@ describe("CaseWorkspacePage", () => {
     render(<CaseWorkspacePage mode="commander" />);
 
     await screen.findByRole("heading", { name: "已找到案件" });
+    fireEvent.click(screen.getByRole("button", { name: "案件操作" }));
     expect(
       screen.queryByRole("button", { name: "提交线索" }),
     ).not.toBeInTheDocument();
@@ -981,6 +1029,7 @@ describe("CaseWorkspacePage", () => {
     render(<CaseWorkspacePage mode="commander" />);
 
     await screen.findByRole("heading", { name: "Commander case" });
+    fireEvent.click(screen.getByRole("button", { name: "案件操作" }));
     fireEvent.click(screen.getByRole("button", { name: "查询" }));
     expect(await screen.findByText("Fictional hospital")).toBeInTheDocument();
 
@@ -1073,9 +1122,6 @@ describe("CaseWorkspacePage", () => {
       ),
     );
 
-    fireEvent.change(await screen.findByLabelText("审核理由"), {
-      target: { value: "Reviewed against the fictional record." },
-    });
     fireEvent.change(screen.getByLabelText("搜索线索"), {
       target: { value: "field observation" },
     });
@@ -1090,8 +1136,14 @@ describe("CaseWorkspacePage", () => {
         }),
       ),
     );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "查看详情与审核" }),
+    );
+    fireEvent.change(await screen.findByLabelText("审核理由"), {
+      target: { value: "Reviewed against the fictional record." },
+    });
     await screen.findByLabelText("审核理由");
-    const reviewTrigger = screen.getByRole("button", { name: "确认" });
+    const reviewTrigger = screen.getByRole("button", { name: "已确认" });
     reviewTrigger.focus();
     fireEvent.click(reviewTrigger);
     expect(mocked.reviewClue).not.toHaveBeenCalled();
@@ -1101,14 +1153,10 @@ describe("CaseWorkspacePage", () => {
     await waitFor(() =>
       expect(confirmationDialog.contains(document.activeElement)).toBe(true),
     );
-    const cancelReview = screen.getByRole("button", { name: "取消" });
-    const submitReview = screen.getByRole("button", { name: "确认提交" });
-    cancelReview.focus();
-    fireEvent.keyDown(cancelReview, { key: "Tab" });
-    expect(submitReview).toHaveFocus();
-    fireEvent.keyDown(submitReview, { key: "Tab" });
-    expect(cancelReview).toHaveFocus();
-    fireEvent.keyDown(confirmationDialog, { key: "Escape" });
+    fireEvent(
+      confirmationDialog,
+      new Event("cancel", { bubbles: false, cancelable: true }),
+    );
     await waitFor(() =>
       expect(
         screen.queryByRole("dialog", { name: "确认审核操作" }),
@@ -1196,6 +1244,7 @@ describe("CaseWorkspacePage", () => {
 
     render(<CaseWorkspacePage mode="commander" />);
 
+    fireEvent.click(await screen.findByRole("button", { name: "案件操作" }));
     expect(
       await screen.findByRole("heading", { name: "创建开放任务" }),
     ).toBeInTheDocument();
@@ -1288,6 +1337,9 @@ describe("CaseWorkspacePage", () => {
     render(<CaseWorkspacePage mode="commander" />);
 
     await screen.findByRole("heading", { name: "指挥案件" });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "查看详情与审核" }),
+    );
     fireEvent.change(await screen.findByLabelText("审核理由"), {
       target: { value: "与已有目击记录重复。" },
     });
